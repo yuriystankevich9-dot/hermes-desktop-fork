@@ -61,7 +61,13 @@ def _ordered(provider, rows):
     return sorted(rows, key=lambda row: priorities[row['id']])
 
 
-def _account_id(path, provider, row):
+def _account_id(provider, row):
+    # No auth.json path: names live in the shared root and must match in every profile/userData.
+    return sha256(json.dumps([provider, row['id']]).encode('ascii')).hexdigest()[:32]
+
+
+def _legacy_account_id(path, provider, row):
+    # Pre-fork-21 ID (included the profile's auth.json path); only used to migrate saved names.
     identity = json.dumps([os.path.normcase(str(path.resolve())), provider, row['id']])
     return sha256(identity.encode('ascii')).hexdigest()[:32]
 
@@ -84,6 +90,7 @@ def _view(path, store):
     strategies = config.get('credential_pool_strategies', {})
     selected_map = store.get(OAUTH_ACCOUNT_SELECTIONS, {})
     providers = []
+    names, moved = _load_names(), False
     for provider, raw in sorted(store.get('credential_pool', {}).items()):
         if not _PROVIDER_ID.fullmatch(provider):
             continue
@@ -96,12 +103,15 @@ def _view(path, store):
         accounts = []
         for row in rows:
             if row.get('auth_type') == 'oauth':
-                account = _account_id(path, provider, row)
+                account = _account_id(provider, row)
+                if account not in names:
+                    legacy = _legacy_account_id(path, provider, row)
+                    if legacy in names:
+                        names[account], moved = names.pop(legacy), True
                 state = _state(row)
                 item = {'id': account, 'label': f'Account {account[:8]}', 'state': state}
-                _n = _load_names()
-                if account in _n:
-                    item['label'] = _n[account]
+                if account in names:
+                    item['label'] = names[account]
                 if state == 'cooldown':
                     reset = _parse_absolute_timestamp(row.get('last_error_reset_at'))
                     if reset is not None and isfinite(reset) and 0 < reset < 253402300800:
@@ -113,6 +123,11 @@ def _view(path, store):
                               if row['id'] == selected), None)
             providers.append({'id': provider, 'label': _LABELS.get(provider, provider), 'strategy': strategy,
                               'preferred': preferred, 'accounts': accounts})
+    if moved:
+        try:
+            _save_names(names)
+        except OSError:
+            pass  # names still shown from memory; migration retries on next read
     return {'providers': providers}
 
 
@@ -144,7 +159,7 @@ def _choice(path, store, params):
         return {**result, 'error': 'Unsupported credential store version.'}, None
     rows = _ordered(provider, store['credential_pool'][provider])
     return result, next(row['id'] for row in rows
-                        if row.get('auth_type') == 'oauth' and _account_id(path, provider, row) == account_id)
+                        if row.get('auth_type') == 'oauth' and _account_id(provider, row) == account_id)
 
 
 def choose(params, *, session_id=None):
@@ -223,7 +238,7 @@ def _quota_row(path, store, provider, account):
         return None
     rows = _ordered(provider, store.get('credential_pool', {}).get(provider)) or []
     return next((row for row in rows if row.get('auth_type') == 'oauth'
-                 and _account_id(path, provider, row) == account), None)
+                 and _account_id(provider, row) == account), None)
 
 
 def limit_summary(params, *, session_id=None):
@@ -333,11 +348,21 @@ def _save_names(names):
 
 
 def set_name(params, **_):
-    names = _load_names()
-    acc = str((params or {}).get('account') or '')
-    name = str((params or {}).get('name') or '').strip()
-    if not acc:
+    if not isinstance(params, dict):
         return {'ok': False}
+    acc, name = params.get('account'), params.get('name')
+    if not isinstance(acc, str) or not acc or not (name is None or isinstance(name, str)):
+        return {'ok': False}
+    try:
+        path = _auth_file_path()
+        known = {a['id'] for p in _view(path, _store(path))['providers'] for a in p['accounts']}
+    except Exception:
+        return {'ok': False}
+    if acc not in known:
+        # The UI replays old localStorage keys on start; storing them would resurrect cleared names via migration.
+        return {'ok': False}
+    name = (name or '').strip()
+    names = _load_names()
     if name:
         names[acc] = name
     else:

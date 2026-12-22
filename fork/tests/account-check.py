@@ -15,7 +15,7 @@ with TemporaryDirectory(prefix='names-fixture-',dir=Path(__file__).parent) as tm
     path=Path(tmp)/'names.json'
     store={'credential_pool':{'openai-codex':synthetic},'selections':{'openai-codex':'synthetic-02'}}
     def runtime(rows):
-        n=dict(json=json,_names_file=lambda:path,_ordered=lambda *_:rows,_state=lambda _: 'ready',_account_id=lambda _,__,r:r['id'],_PROVIDER_ID=re.compile('[a-z0-9-]+'),SUPPORTED_POOL_STRATEGIES={'fill_first'},OAUTH_ACCOUNT_SELECTIONS='selections', _LABELS={}, get_config_path=lambda:None,_auth_file_path=lambda:None,_store=lambda _:store,ConfigStore=SimpleNamespace(for_path=lambda _: SimpleNamespace(read=lambda **_: {})))
+        n=dict(json=json,_names_file=lambda:path,_ordered=lambda *_:rows,_state=lambda _: 'ready',_account_id=lambda _,r:r['id'],_legacy_account_id=lambda _,__,r:'legacy-'+r['id'],_PROVIDER_ID=re.compile('[a-z0-9-]+'),SUPPORTED_POOL_STRATEGIES={'fill_first'},OAUTH_ACCOUNT_SELECTIONS='selections', _LABELS={}, get_config_path=lambda:None,_auth_file_path=lambda:None,_store=lambda _:store,ConfigStore=SimpleNamespace(for_path=lambda _: SimpleNamespace(read=lambda **_: {})))
         exec(actual,n)
         n.update({k:None for k in ('choose','limit_summary','check_limit')})
         rpc={};n['register'](SimpleNamespace(register_rpc=rpc.__setitem__));return rpc
