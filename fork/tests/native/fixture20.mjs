@@ -1,0 +1,6 @@
+export default async ({ev,cmd,shot,delay,run,report,assert})=>{
+const ready=await report();console.log(ready.text.slice(-320))
+console.log(await ev(`(async()=>{const api=window.hermesDesktop;const before=await api.fork20Ponytail();const off=await api.fork20Ponytail(false);const after=await api.fork20Ponytail(true);return {before,off,after,board:await api.teamPulse(),state:localStorage.getItem('hermes20.columns.workspace')}})()`))
+console.log(await ev(`(async()=>{const s=await import(new URL('./assets/session-states-CkiUBP51.js',location.href));window.s20=s;window.p20=await import(new URL('./assets/preview-BGw1TQt9.js',location.href));s.W('qa20-alpha','center','workspace');s.W('qa20-beta','center','workspace');return s.f.get().map(t=>t.storedSessionId)})()`))
+await delay(850);console.log(await ev(`({tabs:[...document.querySelectorAll('[data-slot=pane-tab]')].map(e=>e.innerText.slice(0,32)),layout:Object.keys(localStorage).filter(k=>k.startsWith('hermes20')).map(k=>localStorage[k]),intro:document.querySelector('[role=dialog]')?.innerText.slice(0,180)})`))
+}

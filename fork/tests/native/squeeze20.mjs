@@ -1,0 +1,8 @@
+export default async ({ev,cmd,shot,delay,run,report,assert})=>{
+const snap=()=>ev(`(()=>{const q=s=>[...document.querySelectorAll(s)],y=e=>Math.round(e.getBoundingClientRect().bottom),r=q('.fork-account-rails')[0],g=q('[data-rail-grip]')[0].getBoundingClientRect(),card=q('.pulse18-line')[0],c=q('[data-column-focused=true] [data-slot=composer-surface]').find(e=>e.clientHeight&&getComputedStyle(e).visibility==='visible');return {editor:c&&y(c),last:y(q('[data-account-rail] button[aria-pressed]').at(-1)),h:r.offsetHeight,xy:[g.x+40,g.y+5],rgb:card&&[getComputedStyle(card,'::before').backgroundImage.includes('gradient'),getComputedStyle(card,'::before').animationName],focus:q('[data-column-focused=true]').map(e=>e.dataset.chatColumn)}})()`)
+const [x,y]=(await snap()).xy
+for(const [type,dy] of [['mousePressed',0],['mouseMoved',48],['mouseReleased',48]])await cmd('Input.dispatchMouseEvent',{type,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1,x,y:y+dy})
+await delay(400);console.log(await snap())
+const stats=()=>ev("(()=>{const e=document.querySelector('.fork-account-scroll');return [e.clientHeight,e.scrollHeight,e.scrollTop,getComputedStyle(e).overflowY]})()")
+console.log(await stats());await cmd('Input.dispatchMouseEvent',{type:'mouseWheel',x,y:y+78,deltaY:120,deltaX:0});await delay(450);const after=await stats();console.log(after);await ev("document.querySelector('[data-rail-grip]').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))");await delay(300);console.log(await snap());assert.ok(after[2]>0);console.log('PASS scroll')
+}

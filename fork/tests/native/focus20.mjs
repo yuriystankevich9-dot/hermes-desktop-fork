@@ -1,0 +1,3 @@
+export default async ({ev,cmd,shot,delay,run,report,assert})=>{
+await ev(`[...document.querySelectorAll('button')].find(e=>e.innerText.trim()==='Чаты')?.click()`);await delay(900);const info=()=>ev(`({layout:JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('hermes20'))]),sel:[...document.querySelectorAll('[data-slot=pane-tab]')].map(e=>e.ariaSelected), quit:Object.keys(window.hermesDesktop).filter(k=>/quit|close/i.test(k))})`);console.log(await info());await ev(`document.querySelector('[data-chat-column="0"]')?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))`);await delay(2200);console.log(await info())
+}

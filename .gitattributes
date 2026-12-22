@@ -1,0 +1,5 @@
+*.patch text eol=lf whitespace=-blank-at-eol
+# fork kit is verified by SHA-256: keep bytes exact
+fork/** -text
+AGENTS.md -text
+CLAUDE.md -text

@@ -1,0 +1,4 @@
+export default async ({ev,cmd,shot,delay,run,report,assert})=>{
+await ev(`(()=>{const a=s20.u.get(),id=s20.f.get()[1].storedSessionId;window.testSession20=id;const messages=Array.from({length:90},(_,i)=>({id:'m20-'+i,role:i%2?'assistant':'user',parts:[{type:'text',text:'QA '+(i+1)+' · '+('Проверка положения переписки. '.repeat(11))}],timestamp:Date.now()-1e5+i*1000}));s20.u.set({...a,[id]:{...a[id],messages}})})()`);await delay(2300)
+const info=()=>ev(`[...document.querySelectorAll('[data-chat-column]')].map(e=>[e.innerText.includes('Проверка положения'),[...e.querySelectorAll('*')].filter(n=>n.clientHeight>200&&n.scrollHeight>n.clientHeight+150&&['auto','scroll'].includes(getComputedStyle(n).overflowY)&&getComputedStyle(n).visibility==='visible').map(n=>[n.dataset.slot,n.clientHeight,n.scrollHeight,n.scrollTop])])`);console.log(JSON.stringify(await info()))
+}

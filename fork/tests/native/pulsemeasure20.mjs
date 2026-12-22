@@ -1,0 +1,9 @@
+export default async ({ev,cmd,shot,delay,run,report,assert})=>{
+await ev(`(async()=>{window.sub20=await import(new URL('./assets/subagents-klW547gH.js',location.href));window.root20=()=>[...document.querySelectorAll('.pulse18-free,.pulse18-group')].filter(e=>!e.closest('.pulse18-child'));window.rid20=root20()[0].dataset.pulseNode.slice(2);window.emit20=(type,payload)=>window.dispatchEvent(new CustomEvent('pulse20:event',{detail:[{type},rid20,payload]}))})()`)
+const snap=async()=>{await delay(240);console.log(await ev(`({root:root20().map(e=>[e.offsetHeight,e.offsetTop]),children:document.querySelectorAll('.pulse18-child').length,anim:[...document.querySelectorAll('.pulse18-trip')].map(e=>[getComputedStyle(e).animationName,getComputedStyle(e).animationDirection,getComputedStyle(e).animationDuration]),match:!!s20.u.get()[rid20],panel:[document.querySelector('.pulse18').clientHeight,document.querySelector('.pulse18').scrollHeight]})`))}
+await snap()
+await ev(`(()=>{for(const [k,p,m] of [['one',null,'Luna'],['two',null,'Luna'],['nested','one','Muse']]){const data={subagent_id:k,parent_id:p,model:m,goal:'QA '+k,status:'running',delegation_id:'batch-'+k,task_index:0};sub20.d(rid20,data,true,'subagent.spawn_requested');emit20('subagent.spawn_requested',data)}})()`);await snap()
+await ev(`(()=>{sub20.d(rid20,{subagent_id:'two',status:'completed'},false,'subagent.complete');emit20('tool.complete',{name:'delegate_task',result:{delegation_id:'batch-two',results:[{task_index:0,status:'completed'}]}})})()`);await snap()
+await ev("document.querySelector('.pulse18-fold')?.click()");await snap()
+await ev("sub20.i(rid20)")
+}

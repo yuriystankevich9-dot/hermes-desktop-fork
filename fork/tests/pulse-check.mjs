@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {test} from 'node:test';
+const source=readFileSync(process.argv[2],'utf8');
+import {stripTypeScriptTypes} from 'node:module';
+const ts=readFileSync('source/apps/desktop/src/store/subagents.ts','utf8');
+const native=stripTypeScriptTypes(ts.slice(ts.indexOf('export function buildSubagentTree'),ts.indexOf('export const activeSubagentCount')).replace('export function buildSubagentTree','function M'));
+const model=source.match(/\/\* pulse\d+-model \*\/([\s\S]*?)\/\* end pulse\d+-model \*\//)[1];
+const {build,events}=runInNewContext(`${native};const PulseNativeTree17=M,PulseNativeTree18=M;${model};({build:typeof pulseTree18==='undefined'?pulseTree17:pulseTree18,events:typeof pulseEvent18==='undefined'?()=>[]:pulseEvent18})`);
+const plain=x=>JSON.parse(JSON.stringify(x));
+const now=1_000_000;
+const a={id:'a',runtimeId:'rt-a',model:'Sol',name:'Photos · Batch',status:'working',localDefault:true};
+const b={id:'b',runtimeId:'rt-b',model:'Qwen 4'};
+const run=(id,more={})=>({id,model:'Luna',goal:'Check',status:'running',startedAt:now-2000,updatedAt:now,taskIndex:0,delegationId:'d-'+id,...more});
+const list=[run('mid',{model:'Astra'}),run('nested',{parentId:'mid'}),run('one',{status:'interrupted'}),run('two')];
+const buildWith=(p={})=>build({open:['b','a','a'],owners:[a,b],delegates:{'rt-a':list},board:[],online:true,now,...p});
+test('tab order, nested same-model calls, and isolated stop',()=>{
+  const {roots}=buildWith();
+  assert.deepEqual(plain(roots.map(x=>x.id)),['b','a']);
+  const root=roots[1];
+  assert.equal(root.status,'working');
+  assert.deepEqual(plain(root.children.map(x=>[x.model,x.status])),[['Astra','working'],['Luna','cancelled'],['Luna','working']]);
+  assert.equal(root.children[0].children[0].caller,'Astra');
+  assert.equal(root.children[1].problem,true);
+});
+test('closed tab keeps live work only; stale Kanban never becomes a root',()=>{
+  const {roots,background}=buildWith({open:['b'],board:[{id:'old',status:'blocked',model:'Luna'}]});
+  assert.equal(roots.length,1);
+  assert.deepEqual(plain(background.map(x=>x.id)),['a']);
+  assert.deepEqual(plain(background[0].children.map(x=>x.model)),['Astra','Luna']);
+  assert.equal(buildWith({open:['b'],owners:[{...a,status:'idle'},b],delegates:{}}).background.length,0);
+});
+test('open details retain a completed call and its caller through a model change',()=>{
+  const callerModels=new Map();
+  const delegates={'rt-a':[run('done',{status:'completed'})]};
+  const first=buildWith({delegates,callerModels}).roots[1].children[0];
+  const args={owners:[{...a,model:'Other'},b],delegates,callerModels,now:now+5000};
+  assert.equal(buildWith({...args,details:first.key}).roots[1].children[0].caller,'Sol');
+  assert.equal(buildWith(args).roots[1].completed,1);
+});
+test('animation is live, one shot, exact, and completion does not prove delivery',()=>{
+  const calls=[run('leaf',{status:'completed'})], seen=new Set();
+  const e={session_id:'rt-a',seq:1,type:'subagent.spawn_requested',payload:{subagent_id:'leaf',delegation_id:'d-leaf'}};
+  const accept=x=>plain(events(x,calls,seen));
+  assert.deepEqual(accept({...e,replayed:true}),[]);
+  assert.deepEqual(accept(e),[['leaf','down']]);
+  assert.deepEqual(accept(e),[]);
+  assert.deepEqual(accept({...e,seq:2,type:'subagent.complete'}),[]);
+  const reply={...e,seq:3,type:'tool.complete',payload:{name:'delegate_task',result:JSON.stringify({delegation_id:'d-leaf',results:[{task_index:0,status:'completed'}]})}};
+  assert.deepEqual(accept({...reply,payload:{...reply.payload,result:'{"mode":"background","status":"dispatched","delegation_id":"d-leaf"}'}}),[]);
+  assert.deepEqual(accept(reply),[['leaf','up']]);
+  assert.deepEqual(accept({...reply,seq:4}),[]);
+  assert.deepEqual(plain(events({...reply,session_id:'rt-b'},[],new Set())),[]);
+});

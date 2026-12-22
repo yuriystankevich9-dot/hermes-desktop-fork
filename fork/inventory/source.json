@@ -1,0 +1,274 @@
+{
+ "agent/chat_completion_helpers.py": {
+  "baseBlob": "9ae4680d9bb98a004fb1c7b09f567801b3a3a5fc",
+  "sha256": "b6b78f1ed834fe651ff6f745fa2583fb9f0d0fbdf873cbddb5876bf0763cc477"
+ },
+ "agent/credential_pool/pool.py": {
+  "baseBlob": "1c8b10d56affff98735432406be1eb992d80e691",
+  "sha256": "1c8c914fe6d076fd302b2cbb63ecbb0f69fcfb2c76cb7d54e7ba1ed03584ae98"
+ },
+ "agent/fork_ponytail.py": {
+  "baseBlob": null,
+  "sha256": "91379f6c64bce796c3e2c983a2f7b1ff69619654813ea19dd72583df09285dc9"
+ },
+ "agent/turn_api_request.py": {
+  "baseBlob": "84f8765eb74d0e230ef7e08edfa56f184f5489e8",
+  "sha256": "fcc777481abcd6dd4eedecaeb49864e139cbcb695c482739b7b6bf9c2c84db73"
+ },
+ "agent/turn_context.py": {
+  "baseBlob": "7283b82e138e8c61b0e20edf3ab67241aed1ec8a",
+  "sha256": "4e0f83645bc05a9bc98e9673fd1e43db0323613c3ea126b21dde9f6bbb31b6b8"
+ },
+ "apps/desktop/e2e/core/session-tab-append.spec.ts": {
+  "baseBlob": null,
+  "sha256": "356023a3992ee793c641a6cf296e6f038d63026e789393164408f0f1d8b53008"
+ },
+ "apps/desktop/electron/local-gateway.ts": {
+  "baseBlob": "70b3c4af89821170e73b2854df5ab60dde461879",
+  "sha256": "8fc1e2ae79615bab6fe4e0ffd09f6e8d5436ae8d74818fd61c08a16bfe782d8f"
+ },
+ "apps/desktop/electron/main.ts": {
+  "baseBlob": "6d5a5d32e9e9cb3b51806982bc94d2d2967b3427",
+  "sha256": "ccd1fc6303498ccef341bce87040ee6d6469f3b6ee0e6120a079dbf19c28ced6"
+ },
+ "apps/desktop/electron/preload.ts": {
+  "baseBlob": "052b1802149081b10086b17548386fe73f7d1963",
+  "sha256": "5bc678f9e99d10176d92c1c0bff079f7f34e98f0b60f773ef34962c9e15e89b1"
+ },
+ "apps/desktop/electron/team-pulse.ts": {
+  "baseBlob": null,
+  "sha256": "ab55a6ea3cc149d95107ab2a6b7521f4b2084c6beee5a1599c6266ba69cc893a"
+ },
+ "apps/desktop/electron/window-controls.ts": {
+  "baseBlob": "156b807ba59d027fef3d4bc7deedced2c5d89d11",
+  "sha256": "50d04fdeb962f0066475fff70f54426f616b66b223717f1e49754bdac76e6791"
+ },
+ "apps/desktop/fork-preview.d.mts": {
+  "baseBlob": null,
+  "sha256": "cd792a87a2d2492cc22985b89e85d97120537da8d24fbc801574f42778b30637"
+ },
+ "apps/desktop/fork-preview.mjs": {
+  "baseBlob": null,
+  "sha256": "2060d1eb61942e5a8dd1f0e3312bd890c72159280f097dc50e80a3b7657ea5fb"
+ },
+ "apps/desktop/src/api/canonical-protocol.test.ts": {
+  "baseBlob": "b6c71d966ac24dc00c47a42e11e6361f1155a090",
+  "sha256": "fc09bceee93ab01d5853ce56eba380698db3862535e22607069cdbbc0a074460"
+ },
+ "apps/desktop/src/api/canonical-protocol.ts": {
+  "baseBlob": "45bfd745b6667ffa993164c02a18ce9bfd02e8b2",
+  "sha256": "b44e5e25e944ea2c085acbf0ec174209b6ee9899f8eb69e5511b8d23a451ab1d"
+ },
+ "apps/desktop/src/app/chat/composer/floating-target.ts": {
+  "baseBlob": "86c8d5c0d4de873e725ef91b90b714e247c6feb5",
+  "sha256": "169a5f5299467017ff1f8f0456efe1fc94c3b2b29b7a2108ad236af935cd5bda"
+ },
+ "apps/desktop/src/app/chat/index.tsx": {
+  "baseBlob": "c635b022202d6d311c063b3967264e0ae579eaff",
+  "sha256": "9cc64b07960356725775609b0e4a1c1902289b27fb04240990f5a443546b8f09"
+ },
+ "apps/desktop/src/app/chat/new-session-drag.ts": {
+  "baseBlob": "ee7e7a5d28cfad12b4f48b4cf75128cc95335e61",
+  "sha256": "dff9394cc6a7bf7082774d13fa2acb19a76228b4340321932b920aeaf423a9a0"
+ },
+ "apps/desktop/src/app/chat/new-session-tab.test.tsx": {
+  "baseBlob": "4b959abcbaccde1d6afdad96e371f4250d5a5188",
+  "sha256": "e0755869b602c6d1ed97b1165b6adb03ac7e047a6b0766055bf3bc0f820207d0"
+ },
+ "apps/desktop/src/app/chat/new-session-tab.ts": {
+  "baseBlob": "3a3a84ead4dec38953a7f208f37f95344a193902",
+  "sha256": "ac1c4bb07d38ab2f7c4cb41b4dc3f81338303f2989997ce5f849df389fb0a689"
+ },
+ "apps/desktop/src/app/chat/session-tile.tsx": {
+  "baseBlob": "ac816e77134e96616992ecf6bf4a7e01174947a6",
+  "sha256": "e0b02088ceac872a97c15bb8575cf513057126a35558782c6201f258d585138d"
+ },
+ "apps/desktop/src/app/chat/sidebar/account-rails20.tsx": {
+  "baseBlob": null,
+  "sha256": "23b47de8a2d98ce35fe855646ff47a590ea050e6dd0f2bb0d5b79e958406d10d"
+ },
+ "apps/desktop/src/app/chat/sidebar/index.tsx": {
+  "baseBlob": "1c9a30158deb9b89ee37238555549e96bc7411b2",
+  "sha256": "e554b9f246f42fac2e40387cb4214aabf5e53ae37d1b562e080416c0c8456997"
+ },
+ "apps/desktop/src/app/chat/sidebar/portal/portal-sidebar-head.tsx": {
+  "baseBlob": "b3a60f990fc398120f73f49cfb4dd53a8a272458",
+  "sha256": "29c8ee8fbc1565b2a574a52cae78a56ce0646a5e38c9c2adc3aaaac5a0dea452"
+ },
+ "apps/desktop/src/app/chat/sidebar/portal/portal-sidebar.tsx": {
+  "baseBlob": "70e2207b65f8f819647f9a7906f98e5bd2340148",
+  "sha256": "c1601a58c4df66c28c4971e9a72684925b68c6964f47a81ca2aba4ede4b4a341"
+ },
+ "apps/desktop/src/app/chat/sidebar/pulse-model.ts": {
+  "baseBlob": null,
+  "sha256": "0a8378f41405d35a8201e1b5ccaa27b3afe8570a5ce683f925e7e99cceb6b053"
+ },
+ "apps/desktop/src/app/chat/sidebar/pulse20.css": {
+  "baseBlob": null,
+  "sha256": "11980a114da94292881a671d510f7d301ea81224d1364864ed4bcfb2f7592076"
+ },
+ "apps/desktop/src/app/chat/sidebar/pulse20.d.ts": {
+  "baseBlob": null,
+  "sha256": "6de2e636c6f662e8a659ccd54da8cb39a7be91849859e57f63c4965e35591ef7"
+ },
+ "apps/desktop/src/app/chat/sidebar/pulse20.jsx": {
+  "baseBlob": null,
+  "sha256": "33a31910271176a1ab744146377f40029689c1aed6a82181686a6a1e465b6ba7"
+ },
+ "apps/desktop/src/app/chat/sidebar/simplified-global-nav.test.tsx": {
+  "baseBlob": "176e0d330524bda193ee2448494d5e2d638be288",
+  "sha256": "1cdfb9f07b7a450c4c2733a06792aa3a908eea807b4a2497edff5745ae8ac6dc"
+ },
+ "apps/desktop/src/app/chat/sidebar/simplified-global-nav.tsx": {
+  "baseBlob": "79972cb6295b97cb626f2576d32d88508dfcf4a5",
+  "sha256": "6a36f1c0e6a4bfcd29344abb36783484a5582712a109653269eaddc4a27c1db9"
+ },
+ "apps/desktop/src/app/chat/sidebar/simplified-new-session.tsx": {
+  "baseBlob": "7813cf3057a4121cd2cd40e84cd9f7d986e71456",
+  "sha256": "8ba9023f5248eb5108443cadfdd65cbff1c7150d66d59b65eca7016156ce82e0"
+ },
+ "apps/desktop/src/app/chat/sidebar/simplified-session-list.tsx": {
+  "baseBlob": "443a97a3338b531be4d121114bd988c1fa3c82d6",
+  "sha256": "6af4ae15898c737820f47ec0bedf0efb776ad11eb3afb664191627b55f1eb81d"
+ },
+ "apps/desktop/src/app/chat/sidebar/team-pulse.test.ts": {
+  "baseBlob": null,
+  "sha256": "c21d691d480f77c70d777b8622bfcf8e0aedba43826b618cc93813535bc36b13"
+ },
+ "apps/desktop/src/app/chat/sidebar/team-pulse.tsx": {
+  "baseBlob": null,
+  "sha256": "388a631d380c72c71b09cdb0eadb2777f9a80fac0e68627c524ba3e7298421c2"
+ },
+ "apps/desktop/src/app/contrib/wiring.tsx": {
+  "baseBlob": "c921e19ec9e28e2d5616b7055ae407228966a505",
+  "sha256": "f2e478e31523f986776c09cae91ca36fdf7474554a0c0d7bc569cbfb25e84c02"
+ },
+ "apps/desktop/src/app/redesign/developer-tool-panel.ts": {
+  "baseBlob": "d14759da8a97bb8d7dfd469059a2280313c79ce3",
+  "sha256": "a047930709e614a073d9a6d8678302ac3ab62b4cba942c6fa50a46dc13310c0e"
+ },
+ "apps/desktop/src/app/redesign/portal-conversation-header.tsx": {
+  "baseBlob": "cebaf558766064ea439b6669c049d95cd1d1bcd6",
+  "sha256": "9fbe8aae502311d74bf7ecae4427f915215a785d208fcf86545457f1c64fb5d2"
+ },
+ "apps/desktop/src/app/session/hooks/use-message-stream/gateway-event/tools.ts": {
+  "baseBlob": "fcd01f8a6f831c604678f94b2add2a7b307a4f5b",
+  "sha256": "0413f1ab5b5254f96a2b22ddc13abac50ea5566cd9428b36f2c95c8c8d5a2a23"
+ },
+ "apps/desktop/src/app/session/hooks/use-model-controls.ts": {
+  "baseBlob": "ef02ade75b32c715662e0025931f693e3a1690d6",
+  "sha256": "d6f4817f97ed1f4dd63ba89d72e496193aa21854a618e6bf4b0a6588f8d410d0"
+ },
+ "apps/desktop/src/app/settings/providers-settings.tsx": {
+  "baseBlob": "68b43b5eb5f4b5ae3b52b150d0606d6935cf4734",
+  "sha256": "0f43b6d97f8180362ae48235e1c131940eb1e9f3b27682d61d41ebfc70a133a4"
+ },
+ "apps/desktop/src/app/shell/model-catalog-menu.tsx": {
+  "baseBlob": "930b61ba8db680fc112bc8e942311b6984b4d4ec",
+  "sha256": "89eec01ed113cbe9690162a0268dd56e78c1badfb1586472abe824b20bd65693"
+ },
+ "apps/desktop/src/components/chat/preview-attachment.tsx": {
+  "baseBlob": "c7619d0c3576f82dfa0abb5479601d48cb8cb17a",
+  "sha256": "82000fec8babab6ed2f5330f59880b626573b67a74b80e2c5465689c28bbb7c6"
+ },
+ "apps/desktop/src/components/pane-shell/tree/renderer/column-context20.tsx": {
+  "baseBlob": null,
+  "sha256": "33567f5ada859ea3c855bb6bc61e2a3b4fe63710a85a8f8c9853b00d8dc3c254"
+ },
+ "apps/desktop/src/components/pane-shell/tree/renderer/columns20.d.ts": {
+  "baseBlob": null,
+  "sha256": "89806f8728f9ca6d85f48fe5803f7cf6a10b42442e4c2a2c9f1aed8d2e6d65a5"
+ },
+ "apps/desktop/src/components/pane-shell/tree/renderer/columns20.jsx": {
+  "baseBlob": null,
+  "sha256": "557c3bb2d5b3b3509faa6925924879c4add4fdc525f11384f31f5db1a834ffe9"
+ },
+ "apps/desktop/src/components/pane-shell/tree/renderer/tree-group.tsx": {
+  "baseBlob": "fb3f4bd71f2eab7ff2cd4ae1d6e12c7a706592d0",
+  "sha256": "74141ed191c9e95c5c5623a0fb453594add0f91cdff174c9fec4fcbe3048458e"
+ },
+ "apps/desktop/src/i18n/ar_settings.ts": {
+  "baseBlob": "e1eed7a225e3a63d4c0ab1d3746a16d7dc0fa2ca",
+  "sha256": "41e808fce0d3db5da4c66bf527307b9a89f934fe9ffb756c6ffeb0c92824d6e0"
+ },
+ "apps/desktop/src/i18n/de.ts": {
+  "baseBlob": "01b16a15317690287fc6ec5b652ee871ad8c4b8a",
+  "sha256": "246ffeb66a31074902d9e8c8c71b5de881c38b8efc003ae71c6bffa45d5cb745"
+ },
+ "apps/desktop/src/i18n/en.ts": {
+  "baseBlob": "fcf9257b55c089981b5f2848574f1a598f7b68e8",
+  "sha256": "831f16ca76b06ce2134a772473cee0f359128a684738f50fa0b8a5fda9f5c81c"
+ },
+ "apps/desktop/src/i18n/es.ts": {
+  "baseBlob": "596a208c96aeac8b4102fa4b5328b51ad28cade7",
+  "sha256": "0cfb19b684153f67fd6ff89c03821417a5d29518f6db77f4e32e3872faf16786"
+ },
+ "apps/desktop/src/i18n/fr.ts": {
+  "baseBlob": "d29e23f0dd9e0f4e6b21b27517b100f1041491c6",
+  "sha256": "4497c8796834a8d7e01db1d4913f0a8882cf7cf7a774f587cd925b0985f10cb5"
+ },
+ "apps/desktop/src/i18n/ja.ts": {
+  "baseBlob": "079944b1cde540cf8c6ae1fa18ab14337ffad2e5",
+  "sha256": "8c494549af3f8f488472054d627322b9cd7ea3459f2834cbe40e7de784ce2186"
+ },
+ "apps/desktop/src/i18n/ru.ts": {
+  "baseBlob": "37e700c61bfa24d10e1413006da6d673bcd2165d",
+  "sha256": "c41a80ab9b3787d2bbce4db55a6ffb703a61fdae12de1a5648ea92cf677f0d25"
+ },
+ "apps/desktop/src/i18n/types.ts": {
+  "baseBlob": "43665112082f79c24861b147866448a518a00218",
+  "sha256": "1361af75e5a797f19918fad3e6e105361b3c260069c133a0c86156549cf258ec"
+ },
+ "apps/desktop/src/i18n/zh-hant_settings.ts": {
+  "baseBlob": "18ba413a35f34b8f827091ffa328caa3ef221f72",
+  "sha256": "ecf14392e00a8b1f7c0c6a557c31ad43e55b34d12aced378ab2c125603861b36"
+ },
+ "apps/desktop/src/i18n/zh.ts": {
+  "baseBlob": "58ea1157aaa17b3593436935815370583d4672fc",
+  "sha256": "9f4598d24722d45b1bdd0d5246f18bbdfa19c1ce6fa25fe03f80f3427e0b1b0d"
+ },
+ "apps/desktop/src/store/onboarding.ts": {
+  "baseBlob": "68a4eeeb5be61069d52f897cad5af5e93cea3edd",
+  "sha256": "69c0452b948bb53647bedd2c79acb45d1f942657041381ac72f38eeaf3301177"
+ },
+ "apps/desktop/src/store/preview.ts": {
+  "baseBlob": "0075c4c1b82708ee308a3e0cec6cc9ea1be583ad",
+  "sha256": "8b6919ce64715c5501331fc498af2ee906389de883b0db8f994181b104b4a4dd"
+ },
+ "apps/desktop/src/store/subagents.ts": {
+  "baseBlob": "3f3bdf5d55ffcb979dc8dbe20ab31c2b0745f5c2",
+  "sha256": "58469a88cb5033944fc0ffc6ddc3346909260d722a08c0239b26e5a7d3037445"
+ },
+ "apps/desktop/ui20-check.cjs": {
+  "baseBlob": null,
+  "sha256": "7ba4e7b70102e9224da13ad242a37780b116221bc51c577fc76a725e82eeab35"
+ },
+ "apps/desktop/vite.config.ts": {
+  "baseBlob": "0142fa772fa0225bbfa63fa7bd9f1d80070fa4b7",
+  "sha256": "fffea0123c43ae55707094d3ecfbdcef88930661e755863a0aa3287044f4e5f6"
+ },
+ "gateway/run_turn_prepare.py": {
+  "baseBlob": "8fc537d8446349d906b0bcfa7ec96a6d7b8f615c",
+  "sha256": "36c0fe1285f9f8e5ee7f79c478629189cf7f8a139d2a5c1c3df1bf8e2ead8d0c"
+ },
+ "gateway/session_worker_construct.py": {
+  "baseBlob": "705089c763e984f597b611effd6f12d0aca75f0a",
+  "sha256": "72d41866773ff1fe3ca0b49ea418eccdf68ea0f23010763e5bb1a4543374e372"
+ },
+ "hermes_cli/auth.py": {
+  "baseBlob": "ddce7473f3bb6964f4d6dc794e4e2fdd725cdc42",
+  "sha256": "e1e98f09007519aa90c9caa813eba4217663b30d621463bd805f6a4aadfe1e63"
+ },
+ "hermes_cli/plugins_context.py": {
+  "baseBlob": "b5dbcd6cda0b6e518fc5473892278013bd5099fc",
+  "sha256": "0319d8514851b7a77cf0027310848b5892d36ef85134671088c5d0ebba7c82e2"
+ },
+ "hermes_cli/runtime_provider.py": {
+  "baseBlob": "e5b72ac896c0b99637c6faa116df2bb7b1a9a7fb",
+  "sha256": "756fdeb764d40b197c884b0fac97a0e45854c493dd8e34d4a4b8c79b17513a63"
+ },
+ "hermes_cli/web_routers/oauth.py": {
+  "baseBlob": "dc1ad2c0a6761e4ad0fe0d516765b2c3deb5c7c8",
+  "sha256": "85505a719e979a6138eaf0b1f12cd8fd7b100171e3b0b279bc70b02d01fbd21c"
+ }
+}

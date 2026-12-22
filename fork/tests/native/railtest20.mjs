@@ -1,0 +1,8 @@
+export default async ({ev,cmd,shot,delay,run,report,assert})=>{
+const snap=()=>ev(`(()=>{const q=s=>[...document.querySelectorAll(s)],y=e=>Math.round(e.getBoundingClientRect().bottom),r=q('.fork-account-rails')[0],g=q('[data-rail-grip]')[0].getBoundingClientRect(),card=q('.pulse18-line')[0],c=q('[data-column-focused=true] [data-slot=composer-surface]').find(e=>e.clientHeight&&getComputedStyle(e).visibility==='visible');return {editor:c&&y(c),last:y(q('[data-account-rail] button[aria-pressed]').at(-1)),h:r.offsetHeight,xy:[g.x+40,g.y+5],rgb:card&&[getComputedStyle(card,'::before').backgroundImage.includes('gradient'),getComputedStyle(card,'::before').animationName],focus:q('[data-column-focused=true]').map(e=>e.dataset.chatColumn)}})()`)
+const before=await snap();console.log(before)
+const [x,y]=before.xy
+for(const [type,dy] of [['mousePressed',0],['mouseMoved',-62],['mouseReleased',-62]])await cmd('Input.dispatchMouseEvent',{type,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1,x,y:y+dy})
+await delay(600);console.log(await snap());await ev("document.querySelector('[data-rail-grip]').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))");await delay(400);console.log(await snap())
+const fs=await import('node:fs');const {data}=await cmd('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:1030,height:Math.min(1100,await ev('innerHeight')),scale:.8}});fs.writeFileSync('updated-panel20.png',Buffer.from(data,'base64'))
+}

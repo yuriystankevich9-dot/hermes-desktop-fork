@@ -1,0 +1,1816 @@
+diff --git a/agent/chat_completion_helpers.py b/agent/chat_completion_helpers.py
+index 9ae4680d..c9965bf1 100644
+--- a/agent/chat_completion_helpers.py
++++ b/agent/chat_completion_helpers.py
+@@ -2071,6 +2071,8 @@ def _iteration_summary_api_messages(agent, messages: list) -> list:
+     apply_cached_image_shrinks(agent, api_messages)  # same 413-shrunk image prefix as the main loop
+     apply_rejected_thinking_suppression(agent, api_messages)  # the main loop's durable suppression
+     # Compression/resume can orphan a tool result whose parent tool_call was summarized away.
++    from agent.fork_ponytail import filter_messages
++    api_messages = filter_messages(agent, api_messages)
+     api_messages = agent._sanitize_api_messages(api_messages)
+     # Same send-path vision eviction as the main loop (#89296).
+     from agent.context_compressor import evict_stale_outbound_tool_images, outbound_retired_image_ids
+diff --git a/agent/credential_pool/pool.py b/agent/credential_pool/pool.py
+index 1c8b10d5..01d4b193 100644
+--- a/agent/credential_pool/pool.py
++++ b/agent/credential_pool/pool.py
+@@ -1420,6 +1420,10 @@ class CredentialPool(CredentialPoolSelectionMixin, CredentialPoolAdminMixin, Cre
+         if cleared_any:
+             self._persist(removed_ids=entries_to_prune)
+             available = self._still_available({e.id for e in available}, model)  # the write may adopt newer rows
++        selected_id = auth_mod.oauth_selected(self.provider)
++        if selected_id:
++            # Desktop account rail: the chosen account leads the pool while available.
++            available.sort(key=lambda entry: entry.id != selected_id)
+         return available, pending_refresh
+ 
+     def _log_no_available_entries(self) -> None:
+diff --git a/agent/turn_api_request.py b/agent/turn_api_request.py
+index 84f8765e..1a68b93f 100644
+--- a/agent/turn_api_request.py
++++ b/agent/turn_api_request.py
+@@ -134,6 +134,8 @@ def build_request_payload(
+     which reports through ``pre/post_auxiliary_call``) share it."""
+     from agent.conversation_loop import _redecorate_prompt_cache_for_provider
+ 
++    from agent.fork_ponytail import filter_messages
++    api_messages = filter_messages(agent, api_messages)
+     # The real request about to go out refreshes the cache entry itself.
+     cancel_prompt_cache_warming(agent, "new request in flight")
+     agent._reset_stream_delivery_tracking()
+diff --git a/agent/turn_context.py b/agent/turn_context.py
+index 7283b82e..40cc371c 100644
+--- a/agent/turn_context.py
++++ b/agent/turn_context.py
+@@ -1044,8 +1044,10 @@ def _collect_pre_llm_call_context(
+             agent, session_id=agent.session_id, task_id=effective_task_id, turn_id=turn_id,
+             model=agent.model, platform=platform,
+         )
++        from agent.fork_ponytail import hosted_route
+         _pre_results = _invoke_hook(
+             "pre_llm_call",
++            _fork_ponytail_hosted=hosted_route(agent),
+             session_id=agent.session_id,
+             task_id=effective_task_id,
+             turn_id=turn_id,
+diff --git a/apps/desktop/electron/local-gateway.ts b/apps/desktop/electron/local-gateway.ts
+index 70b3c4af..9d3287ef 100644
+--- a/apps/desktop/electron/local-gateway.ts
++++ b/apps/desktop/electron/local-gateway.ts
+@@ -9,8 +9,10 @@ import { hiddenWindowsChildOptions, windowsShellCommand } from './windows-child-
+ // its own startup deadline: `--timeout` defaults to 60 s (hermes_cli/gateway_runtime.py
+ // DEFAULT_ENSURE_TIMEOUT). The client is killed only after that deadline plus interpreter start
+ // and verdict output, so a slow-but-valid cold start is never reported as "produced no result".
+-const GATEWAY_ENSURE_PROTOCOL_DEADLINE_MS = 60_000
+-const GATEWAY_ENSURE_CLIENT_GRACE_MS = 15_000
++// On Windows a cold payload can spend over a minute importing Python modules
++// before ensure starts its own deadline. Never race it with a second launcher.
++const GATEWAY_ENSURE_PROTOCOL_DEADLINE_MS = process.platform==='win32' ? 180_000 : 60_000
++const GATEWAY_ENSURE_CLIENT_GRACE_MS = process.platform==='win32' ? 90_000 : 15_000
+ 
+ /** Run one bounded `hermes ... gateway <verb>` client (`ensure` by default; `restart` for a stale owner). */
+ export function runGatewayEnsure(
+@@ -237,6 +239,8 @@ async function reensureDuringRestart(
+ 
+ export function primaryGatewayLaunch(restartStale: StaleGatewayRestart, mode?: 'store-rollback') {
+   const args = ['gateway', 'ensure', '--json']
++  if(process.platform==='win32')args.push('--timeout',String(GATEWAY_ENSURE_PROTOCOL_DEADLINE_MS/1000))
++  if(process.env.HERMES_DESKTOP_ISOLATED_BACKEND==='1')return {args:[...args,'--no-replace'],restartStale:undefined}
+ 
+   // A new owner may have won the race after the update marker was withdrawn. Neither
+   // Python's protocol upgrade nor Desktop's code-version check should restart it.
+diff --git a/apps/desktop/electron/main.ts b/apps/desktop/electron/main.ts
+index 6d5a5d32..9c69695a 100644
+--- a/apps/desktop/electron/main.ts
++++ b/apps/desktop/electron/main.ts
+@@ -716,7 +716,7 @@ import { type WindowChromeKind } from './window-chrome'
+ import { createWindowChromeBands } from './window-chrome-bands'
+ import { bindWindowChromeEvents } from './window-chrome-events'
+ import { appliedPrimaryWindowRoute, WindowConnectionRouteRegistry } from './window-connection-route'
+-import { registerWindowControlIpc, windowControlState } from './window-controls'
++import { previewSizing, registerWindowControlIpc, windowControlState } from './window-controls'
+ import { revealAction, shouldFocusToTakeKeyboard } from './window-focus-policy'
+ import { isAppSized, registerWindowSizing } from './window-growth'
+ import { windowMenuTemplate } from './window-menu'
+@@ -774,7 +774,11 @@ import { resolvePickerDefaultPath, setActiveGatewayProfile, setWslBridgeProfileS
+ const IDENTITY_APP_NAME: string | null = applyDesktopIdentity(app)
+ const USER_DATA_OVERRIDE: string | undefined = process.env.HERMES_DESKTOP_USER_DATA_DIR
+ 
+-if (USER_DATA_OVERRIDE || process.env.HERMES_DATA_DIR_SUFFIX) {
++if (!USER_DATA_OVERRIDE && !process.env.HERMES_DATA_DIR_SUFFIX) {
++  const forkDir = path.join(app.getPath('appData'), 'Hermes-1.08.20')
++  fs.mkdirSync(forkDir,{recursive:true})
++  app.setPath('userData', forkDir)
++} else {
+   const resolvedUserData: string = resolveDesktopUserData(app.getPath('userData'))
+   fs.mkdirSync(resolvedUserData, { recursive: true })
+   app.setPath('userData', resolvedUserData)
+@@ -1272,7 +1276,28 @@ if (INSTALL_STAMP) {
+ 
+ const DESKTOP_PROFILE_CONFIG_PATH: string = path.join(app.getPath('userData'), 'active-profile.json')
+ 
++import { pulseSnapshot } from './team-pulse'
+ const HERMES_HOME: string = resolveMainHermesHome(app.getPath('home'))
++ipcMain.handle('hermes:fork20-ponytail', (event, enabled?: boolean) => {
++  const win=BrowserWindow.fromWebContents(event.sender)
++  if(!win || win.webContents!==event.sender || event.senderFrame!==event.sender.mainFrame) throw new Error('Untrusted frame')
++  const file=path.join(HERMES_HOME, 'fork-1.08.20-ponytail.json')
++  if(enabled!==undefined) {
++    if(typeof enabled!=='boolean') throw new TypeError('Expected boolean')
++    fs.mkdirSync(HERMES_HOME,{recursive:true})
++    writeFileAtomic(file,JSON.stringify({enabled}))
++  }
++  try {
++    const value=JSON.parse(fs.readFileSync(file,'utf8')).enabled
++    if(typeof value!=='boolean')throw new Error('Invalid Ponytail setting')
++    return value
++  } catch(e) {if((e as NodeJS.ErrnoException).code==='ENOENT')return true;throw e}
++})
++ipcMain.handle('hermes:team-pulse', event => {
++  const win = BrowserWindow.fromWebContents(event.sender)
++  if (!win || win.webContents !== event.sender || event.senderFrame !== event.sender.mainFrame) return null
++  try { return pulseSnapshot(HERMES_HOME) } catch { return null }
++})
+ 
+ // #77311: `desktop.electron_flags` and the renderer heap ceiling
+ // (`desktop.renderer_max_old_space_mb`) used to reach Chromium only through
+@@ -3213,7 +3238,7 @@ function persistWindowState() {
+   }
+ 
+   try {
+-    const { x, y, width, height } = mainWindow.getNormalBounds()
++    const { x, y, width, height } = previewSizing.original(mainWindow) ?? mainWindow.getNormalBounds()
+     fs.mkdirSync(path.dirname(DESKTOP_WINDOW_STATE_PATH), { recursive: true })
+     writeFileAtomic(
+       DESKTOP_WINDOW_STATE_PATH,
+diff --git a/apps/desktop/electron/preload.ts b/apps/desktop/electron/preload.ts
+index 052b1802..4911a6be 100644
+--- a/apps/desktop/electron/preload.ts
++++ b/apps/desktop/electron/preload.ts
+@@ -31,6 +31,8 @@ const localSkin = ipcRenderer.sendSync('hermes:skin:local')
+ const uiPreferencesSnapshot = ipcRenderer.sendSync('hermes:ui-preferences:snapshot')
+ 
+ contextBridge.exposeInMainWorld('hermesDesktop', {
++  fork20Ponytail: (enabled?:boolean) => ipcRenderer.invoke('hermes:fork20-ponytail',enabled),
++  teamPulse: () => ipcRenderer.invoke('hermes:team-pulse'),
+   glassSupported: translucencySupport?.glass === true,
+   translucencySupported: translucencySupport?.translucency === true,
+   // Launch-flag fact: the app was started with --local, so the renderer may
+@@ -95,6 +97,8 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
+   },
+   claimAmbientCue: key => ipcRenderer.invoke('hermes:ambient:claim', key),
+   windowControls: {
++    columnLayout: (from:number,to:number) => ipcRenderer.send('hermes:window-control','column-layout:'+from+':'+to),
++    previewWidth: (width:number) => ipcRenderer.send('hermes:window-control','preview-width:'+Math.round(width)),
+     custom: customWindowControlsEnabled(),
+     minimize: () => ipcRenderer.send('hermes:window-control', 'minimize'),
+     toggleMaximize: () => ipcRenderer.send('hermes:window-control', 'toggle-maximize'),
+diff --git a/apps/desktop/electron/window-controls.ts b/apps/desktop/electron/window-controls.ts
+index 156b807b..c2528534 100644
+--- a/apps/desktop/electron/window-controls.ts
++++ b/apps/desktop/electron/window-controls.ts
+@@ -1,3 +1,22 @@
++import {screen,app} from 'electron'
++import {join} from 'node:path'
++import {writeFileSync,readFileSync} from 'node:fs'
++import {createPreviewWindowSizing} from '../fork-preview.mjs'
++export const previewSizing=createPreviewWindowSizing((bounds:any)=>screen.getDisplayMatching(bounds).workArea)
++function sizeColumns(win:any, from:number,to:number){
++  previewSizing.set(win,0)
++  if(win.isMaximized()||win.isFullScreen()||win.isMinimized()||from===to)return false
++  const b=win.getBounds(),w=screen.getDisplayMatching(b).workArea
++  const file=join(app.getPath('userData'),'column-sizes20.json')
++  let sizes:any={}
++  try{const x=JSON.parse(readFileSync(file,'utf8'));if(x&&typeof x==='object')sizes=x}catch{}
++  sizes[from]={width:b.width,height:b.height}
++  try{writeFileSync(file,JSON.stringify(sizes))}catch{}
++  const width=Math.min(w.width,Math.max(640,Number(sizes[to]?.width)||Math.round(250+(b.width-250)*to/from)))
++  const height=Math.min(w.height,Math.max(420,Number(sizes[to]?.height)||b.height))
++  win.setBounds({width,height,x:Math.max(w.x,Math.min(b.x,w.x+w.width-width)),y:Math.max(w.y,Math.min(b.y,w.y+w.height-height))})
++  return true
++}
+ export type WindowControlAction = 'close' | 'minimize' | 'toggle-maximize'
+ 
+ /**
+@@ -26,6 +45,8 @@ export function performWindowControl(win: ControllableWindow | null | undefined,
+     return false
+   }
+ 
++  if (/^column-layout:[123]:[123]$/.test(action))return sizeColumns(win,+action.split(':')[1],+action.split(':')[2])
++  if (/^preview-width:[0-9]{1,4}$/.test(action))return previewSizing.set(win,Math.min(800,Number(action.slice(14))))
+   if (action === 'minimize' && win.minimize) {
+     win.minimize()
+ 
+diff --git a/apps/desktop/src/api/canonical-protocol.test.ts b/apps/desktop/src/api/canonical-protocol.test.ts
+index b6c71d96..0f099574 100644
+--- a/apps/desktop/src/api/canonical-protocol.test.ts
++++ b/apps/desktop/src/api/canonical-protocol.test.ts
+@@ -169,6 +169,9 @@ test('composer branch and model switch become canonical prepared mutations with
+ 
+ test('/model with --provider becomes the same canonical model mutation the CLI and ACP send', () => {
+   expect(slashMutation('/model gpt-5 --provider openai')).toEqual({ operation: 'model', payload: { model: 'gpt-5', provider: 'openai' } })
++  expect(slashMutation('/model gpt-5 --account codex:a:b --provider openai-codex')).toEqual({ operation: 'model', payload: { model: 'gpt-5', provider: 'openai-codex', account: 'codex:a:b' } })
++  expect(slashMutation('/model gpt-5 --provider openai-codex --account codex:a:b --session')).toEqual({ operation: 'model', payload: { model: 'gpt-5', provider: 'openai-codex', account: 'codex:a:b' } })
++  expect(slashMutation('/model gpt-5 --account --provider openai')).toBeNull()
+   expect(slashMutation('/model gpt-5 --provider openai --session')).toEqual({ operation: 'model', payload: { model: 'gpt-5', provider: 'openai' } })
+   expect(slashMutation('/model gpt-5 --session --provider openai')).toEqual({ operation: 'model', payload: { model: 'gpt-5', provider: 'openai' } })
+   expect(slashMutation('/model gpt-5 --session')).toEqual({ operation: 'model', payload: { model: 'gpt-5' } })
+@@ -238,10 +241,10 @@ test('the composer model picker travels as the canonical model mutation, not an
+   const protocol = new CanonicalDesktopProtocol()
+   protocol.result('session.resume', { session_id: 's' }, { session_id: 's', revision: 3, execution_generation: 2 })
+ 
+-  for (const value of ['gpt-5 --provider openrouter', 'gpt-5 --provider openrouter --session']) {
++  for (const value of ['gpt-5 --provider openrouter', 'gpt-5 --provider openrouter --session', 'gpt-5 --provider openai-codex --account codex:a:b']) {
+     const pick = protocol.prepare('config.set', { session_id: 's', key: 'model', value })
+     expect(protocol.wire('config.set', pick)).toBe('session.mutate')
+-    expect(pick).toEqual({ session_id: 's', request_id: expect.any(String), expected_revision: 3, expected_generation: 2, operation: 'model', payload: { model: 'gpt-5', provider: 'openrouter' } })
++    expect(pick).toEqual({ session_id: 's', request_id: expect.any(String), expected_revision: 3, expected_generation: 2, operation: 'model', payload: { model: 'gpt-5', provider: value.includes('openai-codex') ? 'openai-codex' : 'openrouter', ...(value.includes('--account') ? { account: 'codex:a:b' } : {}) } })
+     expect(protocol.result('config.set', pick, { session_id: 's', revision: 4, operation: 'model', model: 'gpt-5', provider: 'openrouter' })).toMatchObject({ ok: true, model: 'gpt-5' })
+     protocol.result('session.resume', { session_id: 's' }, { session_id: 's', revision: 3, execution_generation: 2 })
+   }
+@@ -251,6 +254,18 @@ test('the composer model picker travels as the canonical model mutation, not an
+   expect(protocol.wire('config.set', protocol.prepare('config.set', { session_id: 's', key: 'model', value: 'gpt-5 --global' }))).toBe('config.set')
+ })
+ 
++test('the composer routes the exact Basalt model name containing spaces', () => {
++  const protocol = new CanonicalDesktopProtocol()
++  protocol.result('session.resume', { session_id: 's' }, { session_id: 's', revision: 3, execution_generation: 2 })
++  for (const suffix of ['', ' --session']) {
++    const pick = protocol.prepare('config.set', { session_id: 's', key: 'model', value: `Inkling 2 Mini --provider basalt${suffix}` })
++    expect(protocol.wire('config.set', pick)).toBe('session.mutate')
++    expect(pick).toMatchObject({ operation: 'model', payload: { model: 'Inkling 2 Mini', provider: 'basalt' } })
++  }
++  const unsupported = protocol.prepare('config.set', { session_id: 's', key: 'model', value: 'Inkling 2 Mini --global --provider basalt' })
++  expect(protocol.wire('config.set', unsupported)).toBe('config.set')
++})
++
+ test('a message-level branch carries its durable boundary row; a whole-chat branch copies everything', () => {
+   const protocol = new CanonicalDesktopProtocol()
+   protocol.result('session.resume', { session_id: 's' }, { session_id: 's', revision: 3, execution_generation: 1 })
+diff --git a/apps/desktop/src/api/canonical-protocol.ts b/apps/desktop/src/api/canonical-protocol.ts
+index 45bfd745..330f9860 100644
+--- a/apps/desktop/src/api/canonical-protocol.ts
++++ b/apps/desktop/src/api/canonical-protocol.ts
+@@ -84,20 +84,41 @@ export function slashMutation(command: string): { operation: string; payload: Re
+   return { operation: name, payload: arg ? { [field]: arg } : {} }
+ }
+ 
+-// The composer picker's `config.set key=model` value: `<model> --provider <id> [--session]`. The
+-// canonical model mutation is always session-scoped policy (the authority never rewrites
+-// config.yaml from it), so `--session` carries no extra meaning; any other flag has no canonical
+-// field and stays on config.set for the authority to refuse explicitly.
+-export function pickerModelMutation(value: unknown): { model: string; provider: string } | null {
+-  const [model, ...flags] = String(value ?? '').trim().split(/\s+/)
+-  const sessionOnly = flags.at(-1) === '--session'
+-  const rest = sessionOnly ? flags.slice(0, -1) : flags
+-
+-  if (!model || model.startsWith('-') || rest.length !== 2 || rest[0] !== '--provider' || !rest[1] || rest[1].startsWith('-')) {
++// The composer picker's `config.set key=model` value:
++// `<model> --provider <id> [--account <id>] [--session]`. The canonical model mutation is always
++// session-scoped policy (the authority never rewrites config.yaml from it), so `--session` carries
++// no extra meaning. `--account` is the pooled login the row was picked from. Any other flag has no
++// canonical field and stays on config.set for the authority to refuse explicitly.
++export function pickerModelMutation(value: unknown): { model: string; provider: string; account?: string } | null {
++  const raw = String(value ?? '').trim().split(/\s+/)
++  let account = ''
++  const parts: string[] = []
++
++  for (let i = 0; i < raw.length; i++) {
++    if (raw[i] !== '--account') {
++      parts.push(raw[i])
++      continue
++    }
++
++    const id = raw[i + 1]
++
++    if (!id || id.startsWith('-') || account) { return null }
++
++    account = id
++    i++
++  }
++
++  const end = parts.at(-1) === '--session' ? parts.length - 1 : parts.length
++  const provider = parts[end - 1]
++  const modelParts = parts.slice(0, end - 2)
++
++  if (end < 3 || parts[end - 2] !== '--provider' || !provider || provider.startsWith('-') || !modelParts.length || modelParts.some(part => part.startsWith('-'))) {
+     return null
+   }
+ 
+-  return { model, provider: rest[1] }
++  const pick = { model: modelParts.join(' '), provider }
++
++  return account ? { ...pick, account } : pick
+ }
+ 
+ function mutationSummary(operation: string, value: Record<string, unknown>): string {
+diff --git a/apps/desktop/src/app/chat/composer/floating-target.ts b/apps/desktop/src/app/chat/composer/floating-target.ts
+index 86c8d5c0..c3390e6e 100644
+--- a/apps/desktop/src/app/chat/composer/floating-target.ts
++++ b/apps/desktop/src/app/chat/composer/floating-target.ts
+@@ -191,6 +191,7 @@ function commitPointerSurface(id: string, event: PointerEvent): boolean {
+ }
+ 
+ function trackPointer(event: PointerEvent) {
++  if (event.type === 'pointermove' && document.querySelector('[data-chat-columns="2"],[data-chat-columns="3"]')) return
+   const target = event.target instanceof Element ? event.target : null
+ 
+   if (event.type === 'pointerdown') {
+diff --git a/apps/desktop/src/app/chat/index.tsx b/apps/desktop/src/app/chat/index.tsx
+index c635b022..562e831c 100644
+--- a/apps/desktop/src/app/chat/index.tsx
++++ b/apps/desktop/src/app/chat/index.tsx
+@@ -1,3 +1,5 @@
++import {useContext as useColumnContext20} from 'react'
++import {Column20} from '@/components/pane-shell/tree/renderer/column-context20'
+ import { type AppendMessage, AssistantRuntimeProvider, type ThreadMessage } from '@assistant-ui/react'
+ import { useStore } from '@nanostores/react'
+ import type { ReadableAtom } from 'nanostores'
+@@ -564,7 +566,8 @@ const ChatViewContent = memo(function ChatViewContent({
+   // boolean bails every other surface out of the re-render. Sole surface ⇒
+   // always focused (the atom falls back to the primary's selection), so a
+   // single-pane workspace never dims.
+-  const surfaceFocused = useStoreSelector($focusedStoredSessionId, focused => focused === selectedSessionId)
++  const column20=useColumnContext20(Column20)
++  const surfaceFocused = useStoreSelector($focusedStoredSessionId, focused => focused === selectedSessionId) && (column20?.focused??true)
+   const groupId = usePaneGroup()
+   const surfaceHovered = useStoreSelector($hoveredTreeGroup, hovered => hovered === groupId)
+   // Dock anchor for a session drop onto this surface: the workspace pane for the
+diff --git a/apps/desktop/src/app/chat/new-session-drag.ts b/apps/desktop/src/app/chat/new-session-drag.ts
+index ee7e7a5d..1389d4f8 100644
+--- a/apps/desktop/src/app/chat/new-session-drag.ts
++++ b/apps/desktop/src/app/chat/new-session-drag.ts
+@@ -53,6 +53,8 @@ export type NewSessionSplitHandler = (
+     route?: AgentProfileRoute | null
+     /** Bind the create to the project row's armed New chat (`$pendingPortalProjectForNewChat`). */
+     claimPendingProject?: boolean
++    /** Ordinary New chat: always append a tab, even while another create is pending. */
++    freshTab?: boolean
+   }
+ ) => void
+ 
+diff --git a/apps/desktop/src/app/chat/new-session-tab.test.tsx b/apps/desktop/src/app/chat/new-session-tab.test.tsx
+index 4b959abc..262ef9ae 100644
+--- a/apps/desktop/src/app/chat/new-session-tab.test.tsx
++++ b/apps/desktop/src/app/chat/new-session-tab.test.tsx
+@@ -155,7 +155,7 @@ beforeEach(async () => {
+   window.hermesDesktop = { profile: { setDefault: async (route: DesktopProfileRoute) => route } } as never
+   vi.mocked(requestGatewayForAgent).mockReset()
+   await setDefaultProfile(OLD)
+-  // Main shows a loaded conversation, so the "+" has no blank main to front.
++  // Start with an existing conversation in the main tab.
+   session.$selectedStoredSessionId.set('loaded-chat')
+   session.setActiveSessionId('existing-runtime')
+ })
+@@ -166,21 +166,25 @@ afterEach(() => {
+   vi.clearAllMocks()
+ })
+ 
+-describe('the registered New session "+" action (#145594)', () => {
+-  it('fronts a blank main instead of creating a session', async () => {
++describe('the registered New session "+" action', () => {
++  it('creates separate tabs even when main is blank', async () => {
+     session.$selectedStoredSessionId.set(null)
+     session.setActiveSessionId(null)
++    const releases = holdCreates()
+     const plus = mountPlus()
+ 
+     plus()
+     plus()
+     plus()
+     await flush()
++    await act(async () => releases.forEach(release => release()))
++    await flush()
+ 
+-    expect(creates()).toHaveLength(0)
++    expect(creates()).toHaveLength(3)
++    expect(states.$sessionTiles.get().map(tile => tile.storedSessionId)).toEqual(['draft-1', 'draft-2', 'draft-3'])
+   })
+ 
+-  it('keeps a still-pending create single-flight: repeated clicks land on that one draft', async () => {
++  it('creates a separate draft for each click while another create is pending', async () => {
+     const releases = holdCreates()
+     const plus = mountPlus()
+ 
+@@ -192,13 +196,8 @@ describe('the registered New session "+" action (#145594)', () => {
+     await act(async () => releases.forEach(release => release()))
+     await flush()
+ 
+-    expect(creates()).toHaveLength(1)
+-    expect(states.$sessionTiles.get().map(tile => tile.storedSessionId)).toEqual(['draft-1'])
+-
+-    // Settled: the draft is now a real blank tab, and "+" keeps fronting it.
+-    plus()
+-    await flush()
+-    expect(creates()).toHaveLength(1)
++    expect(creates()).toHaveLength(3)
++    expect(states.$sessionTiles.get().map(tile => tile.storedSessionId)).toEqual(['draft-1', 'draft-2', 'draft-3'])
+   })
+ 
+   it('a failed create does not latch the "+" shut', async () => {
+@@ -241,10 +240,19 @@ describe('the registered New session "+" action (#145594)', () => {
+     // The old owner's draft is left intact, not re-homed.
+     expect(states.$sessionTiles.get().map(tile => tile.storedSessionId)).toEqual(['old-draft', 'new-draft'])
+ 
+-    // Same owner as the default again: the blank draft is fronted, not duplicated.
++    vi.mocked(requestGatewayForAgent).mockResolvedValueOnce({
++      session_id: 'rt-another',
++      stored_session_id: 'another-draft',
++      info: {}
++    })
+     plus()
+     await flush()
+-    expect(creates()).toHaveLength(2)
++    expect(creates()).toHaveLength(3)
++    expect(states.$sessionTiles.get().map(tile => tile.storedSessionId)).toEqual([
++      'old-draft',
++      'new-draft',
++      'another-draft'
++    ])
+   })
+ })
+ 
+diff --git a/apps/desktop/src/app/chat/new-session-tab.ts b/apps/desktop/src/app/chat/new-session-tab.ts
+index 3a3a84ea..f737bd59 100644
+--- a/apps/desktop/src/app/chat/new-session-tab.ts
++++ b/apps/desktop/src/app/chat/new-session-tab.ts
+@@ -5,7 +5,6 @@ import { $workspaceMode, $workspaceNewSessionTarget, $workspaceOwnerKey } from '
+ import { type AgentProfileRoute, normalizeProfileKey } from '@/store/profile'
+ 
+ import type { NewSessionSplitHandler } from './new-session-drag'
+-import { frontUntouchedDraftTab } from './reuse-draft-tab'
+ 
+ type OpenNewSessionTile = ReturnType<typeof useSessionActions>['openNewSessionTile']
+ type TabTarget = Parameters<NewSessionSplitHandler>[1]
+@@ -63,9 +62,9 @@ function singleFlight(key: string, create: () => Promise<void>): void {
+  * the workspace zone) WITHOUT polluting the session list. Created
+  * `listed: false`, so each new tab's in-memory session stays out of the
+  * sidebar until its first message persists a turn and a refresh surfaces it —
+- * Cursor-style. Several may be open, but only one blank: an untouched draft
+- * (main or a tab) of the default owner is fronted instead of minting a
+- * twin, and so is a draft still being created (#145594).
++ * Cursor-style. EVERY action appends its own tab, even while another draft is
++ * pending or an untouched blank tab is open — a new session never replaces
++ * the tab you were typing in.
+  *
+  * Bot Mode aims the "+" at the selected bot's own profile. Anything short of
+  * an exact route — a group chat's `blocked` target, an orphaned roster row —
+@@ -91,11 +90,19 @@ export function openNewSessionTab(openNewSessionTile: OpenNewSessionTile): void
+     return
+   }
+ 
+-  if (pendingCreates.has(DEFAULT_TAB_KEY) || frontUntouchedDraftTab()) {
+-    return
+-  }
++  // Always mint a new tab; the pending set only drives the "+" busy glyph,
++  // it never swallows a click.
++  const create = openNewSessionTile('center', { listed: false })
++
++  pendingCreates.set(DEFAULT_TAB_KEY, create)
++  $pendingNewSessionTabs.set(new Set(pendingCreates.keys()))
+ 
+-  singleFlight(DEFAULT_TAB_KEY, () => openNewSessionTile('center', { listed: false }))
++  void create.finally(() => {
++    if (pendingCreates.get(DEFAULT_TAB_KEY) === create) {
++      pendingCreates.delete(DEFAULT_TAB_KEY)
++      $pendingNewSessionTabs.set(new Set(pendingCreates.keys()))
++    }
++  })
+ }
+ 
+ /**
+@@ -108,13 +115,17 @@ export function openNewSessionTab(openNewSessionTile: OpenNewSessionTile): void
+  * claim (a phantom "New chat" row), and folderless projects of one agent share a key.
+  */
+ export function openNewSessionTabFor(openNewSessionTile: OpenNewSessionTile, target?: TabTarget): void {
+-  const create = () => openNewSessionTile('center', { ...target, listed: false })
++  const { freshTab, ...rest } = target ?? {}
++  const create = () => openNewSessionTile('center', { ...rest, listed: false })
+ 
+-  if (target?.claimPendingProject) {
++  // A project "+" and the ordinary New chat button each mint their own tab.
++  // Other "+" actions stay single-flight so a second click during a slow
++  // session.create does not open a twin.
++  if (rest.claimPendingProject || freshTab) {
+     void create()
+ 
+     return
+   }
+ 
+-  singleFlight(newSessionTabKey(target), create)
++  singleFlight(newSessionTabKey(rest), create)
+ }
+diff --git a/apps/desktop/src/app/chat/session-tile.tsx b/apps/desktop/src/app/chat/session-tile.tsx
+index ac816e77..cc785cd4 100644
+--- a/apps/desktop/src/app/chat/session-tile.tsx
++++ b/apps/desktop/src/app/chat/session-tile.tsx
+@@ -508,6 +508,7 @@ function TileChat({
+   )
+ }
+ 
++const resuming20=new Set<string>()
+ export function SessionTilePane({ storedSessionId }: { storedSessionId: string }) {
+   const { t } = useI18n()
+   const portal = usePortalShell()
+@@ -637,7 +638,7 @@ export function SessionTilePane({ storedSessionId }: { storedSessionId: string }
+       !shouldResumeSessionTile({
+         gatewayOpen: canResume,
+         removalPending: isSessionRemovalPending(storedSessionId),
+-        resuming: resumingRef.current,
++        resuming: resumingRef.current||resuming20.has(storedSessionId),
+         runtimeId,
+         tileError: tile?.error
+       })
+@@ -651,6 +652,7 @@ export function SessionTilePane({ storedSessionId }: { storedSessionId: string }
+       return
+     }
+ 
++    resuming20.add(storedSessionId)
+     resumingRef.current = true
+ 
+     const resume = hasMessages
+@@ -689,6 +691,7 @@ export function SessionTilePane({ storedSessionId }: { storedSessionId: string }
+         }
+       })
+       .finally(() => {
++        resuming20.delete(storedSessionId)
+         resumingRef.current = false
+       })
+   }, [canResume, delegateRevision, hasMessages, ownerRoute, runtimeId, storedSessionId, tile?.error])
+diff --git a/apps/desktop/src/app/chat/sidebar/index.tsx b/apps/desktop/src/app/chat/sidebar/index.tsx
+index 1c9a3015..e2c156ca 100644
+--- a/apps/desktop/src/app/chat/sidebar/index.tsx
++++ b/apps/desktop/src/app/chat/sidebar/index.tsx
+@@ -1,3 +1,6 @@
++import { TeamPulse } from '@/app/chat/sidebar/pulse20'
++import { Slot as ForkSlot } from '@/contrib/react/slot'
++import { AccountRails } from '@/app/chat/sidebar/account-rails20'
+ import { KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+ import { useStore } from '@nanostores/react'
+@@ -153,6 +156,7 @@ import { navItemActive, NavItemTrailing, useSidebarNavItems } from './nav-items'
+ import { orderByIds, reconcileOrderIds, resolveManualSessionOrderIds, sameIds } from './order'
+ import { filterSessionsByProfileScope } from './profile-scope'
+ import { ProfileRail } from './profile-switcher'
++
+ import { ProjectDialog } from './project-dialog'
+ import { filterToSessionBearingProjects, resolveLiveProjectFilter } from './project-filter'
+ import {
+@@ -1482,6 +1486,8 @@ export function ChatSidebar({
+       data-tour="sessions-sidebar"
+     >
+       <SidebarContent className="gap-0 overflow-hidden bg-transparent px-2.5">
++        <div data-chat-header20="" />
++        <TeamPulse />
+         <SidebarGroup className="shrink-0 p-0 pb-2 pt-[calc(var(--titlebar-height)+0.375rem)]">
+           <SidebarGroupContent>
+             <SidebarMenu className="gap-px">
+@@ -1960,6 +1966,7 @@ export function ChatSidebar({
+ 
+         {!showSessionSections && <SidebarBlankState onNewProject={openProjectCreate} />}
+ 
++        
+         {/* Off, the statusbar's profile dropdown (beside the gateway switcher)
+             takes over — the rail is a duplicate door for bot-only setups. */}
+         {profileRailVisible && (
+@@ -1967,6 +1974,7 @@ export function ChatSidebar({
+             <ProfileRail />
+           </div>
+         )}
++      <AccountRails><ForkSlot area="sidebar.teamPulse.accounts" /></AccountRails>
+       </SidebarContent>
+       <ProjectDialog />
+       {/* One mount for the whole app. The header of WorktreeDialog tells why. */}
+diff --git a/apps/desktop/src/app/chat/sidebar/portal/portal-sidebar-head.tsx b/apps/desktop/src/app/chat/sidebar/portal/portal-sidebar-head.tsx
+index b3a60f99..a335cd28 100644
+--- a/apps/desktop/src/app/chat/sidebar/portal/portal-sidebar-head.tsx
++++ b/apps/desktop/src/app/chat/sidebar/portal/portal-sidebar-head.tsx
+@@ -89,6 +89,7 @@ export function PortalSidebarHead({ search }: { search: PortalSidebarSearch }) {
+         <span className="portal-sidebar-wordmark">{t.simplifiedAgents.chats}</span>
+       </div>
+       <div className="flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]" data-slot="portal-sidebar-head-actions">
++        <div data-chat-header20="" />
+         {hasUnread ? (
+           <Tip label={t.sidebar.markAllRead}>
+             <Button
+diff --git a/apps/desktop/src/app/chat/sidebar/portal/portal-sidebar.tsx b/apps/desktop/src/app/chat/sidebar/portal/portal-sidebar.tsx
+index 70e2207b..3ef8aed8 100644
+--- a/apps/desktop/src/app/chat/sidebar/portal/portal-sidebar.tsx
++++ b/apps/desktop/src/app/chat/sidebar/portal/portal-sidebar.tsx
+@@ -1,3 +1,5 @@
++import { Slot as ForkSlot } from '@/contrib/react/slot'
++import { AccountRails } from '@/app/chat/sidebar/account-rails20'
+ import './portal-sidebar.css'
+ import './portal-sidebar-indicators.css'
+ 
+@@ -964,6 +966,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
+           sessions={all}
+         />
+         <SidebarStorageCorruptNotice />
++
+         <PortalActiveFilterBar />
+         {search.failed && (
+           <p className="text-[length:var(--portal-type-meta-size)] text-destructive" role="alert">
+@@ -987,6 +990,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
+       <WorktreeDialog />
+       <CreateAccountCard />
+       <UsageStatsCard />
++      <AccountRails><ForkSlot area="sidebar.teamPulse.accounts" /></AccountRails>
+       <PortalSidebarLiveRegion sessions={all} />
+       <PortalSubagentPopoverHost />
+     </Sidebar>
+diff --git a/apps/desktop/src/app/chat/sidebar/simplified-global-nav.test.tsx b/apps/desktop/src/app/chat/sidebar/simplified-global-nav.test.tsx
+index 176e0d33..6a4e94ee 100644
+--- a/apps/desktop/src/app/chat/sidebar/simplified-global-nav.test.tsx
++++ b/apps/desktop/src/app/chat/sidebar/simplified-global-nav.test.tsx
+@@ -57,6 +57,13 @@ afterEach(() => {
+   $updateOverlayOpen.set(false)
+ })
+ 
++it('places the model stack directly above the notifications footer', () => {
++  mount()
++  const panel = screen.getByRole('region', {name:'Активность моделей'})
++  expect(panel.nextElementSibling?.classList.contains('portal-rail-foot')).toBe(true)
++  expect([...panel.querySelectorAll('[data-pulse-card]')].map(el=>el.getAttribute('data-pulse-card')).slice(0,3)).toEqual(['Astra','Sol','Luna'])
++})
++
+ /** A page that owns a sidebar panel (Agents, Schedules, Settings) is on screen. */
+ function PanelPage() {
+   usePageSidebarOpen()
+diff --git a/apps/desktop/src/app/chat/sidebar/simplified-global-nav.tsx b/apps/desktop/src/app/chat/sidebar/simplified-global-nav.tsx
+index 79972cb6..a95d71d7 100644
+--- a/apps/desktop/src/app/chat/sidebar/simplified-global-nav.tsx
++++ b/apps/desktop/src/app/chat/sidebar/simplified-global-nav.tsx
+@@ -1,3 +1,5 @@
++import { Fragment } from 'react'
++import { TeamPulse } from './pulse20'
+ import { useStore } from '@nanostores/react'
+ import {
+   type CSSProperties,
+@@ -76,6 +78,7 @@ import { $openSheet } from '../../shell/shell-sheet'
+ import type { SidebarNavItem } from '../../types'
+ 
+ import { INBOX_NAV_ITEM, inboxNavShown } from './inbox-nav-badge'
++
+ import { useIaNavigationMetrics } from './use-ia-navigation-metrics'
+ import { useSimplifiedPluginPages } from './use-simplified-plugin-pages'
+ 
+@@ -1013,7 +1016,10 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
+         )}
+         data-slot="rail-core"
+       >
+-        {primaryItems.map(renderRailItem)}
++         {primaryItems.map(item => <Fragment key={item.id}>{renderRailItem(item)}
++          {item.area === 'inbox' && !collapsed && <TeamPulse />}
++        </Fragment>)}
++        {!collapsed && !primaryItems.some(item => item.area === 'inbox') && <TeamPulse />}
+       </div>
+       {pluginItems.length > 0 && (
+         <>
+@@ -1023,6 +1029,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
+           </div>
+         </>
+       )}
++      
+       <div className="portal-rail-group portal-rail-foot">
+         {footer}
+         <PortalUpdateRow />
+diff --git a/apps/desktop/src/app/chat/sidebar/simplified-new-session.tsx b/apps/desktop/src/app/chat/sidebar/simplified-new-session.tsx
+index 7813cf30..443983bb 100644
+--- a/apps/desktop/src/app/chat/sidebar/simplified-new-session.tsx
++++ b/apps/desktop/src/app/chat/sidebar/simplified-new-session.tsx
+@@ -186,11 +186,11 @@ export function SimplifiedNewSession({
+    *  plain click stays navigation (its URL names main). The keyboard shortcut passes no click and
+    *  keeps its own behaviour (⌘T is the new-tab chord). */
+   function stackedAsTab(click: ClickModifiers | undefined, target: Parameters<NewSessionSplitHandler>[1]): boolean {
+-    if (!click || !onSplit || !sidebarNewChatOpensNewTab(click)) {
++    if (!onSplit) {
+       return false
+     }
+ 
+-    onSplit('center', target)
++    onSplit('center', {...target, freshTab: true})
+ 
+     return true
+   }
+diff --git a/apps/desktop/src/app/chat/sidebar/simplified-session-list.tsx b/apps/desktop/src/app/chat/sidebar/simplified-session-list.tsx
+index 443a97a3..10578be6 100644
+--- a/apps/desktop/src/app/chat/sidebar/simplified-session-list.tsx
++++ b/apps/desktop/src/app/chat/sidebar/simplified-session-list.tsx
+@@ -531,8 +531,9 @@ function SessionRowTrailingMeta({
+   const { absolute, age, iso } = formatRowAge(row, now, t)
+   const live = hasLiveTurn(dotState)
+   const segments = buildRowStatusSegments(dotState, activeSubagents, mode, age, t.sidebar.row)
+-  const profile =
++  const agentText =
+     showAgent && agentDetails && !live ? agentLabel?.(row) || defaultAgentDisplayName(row.profile || 'default') : null
++  const profile = pinned && agentText === "Hermes" ? null : agentText
+   const messagingSource = messagingSessionSource(row.source)
+   const label = (
+     <PortalTypeLabel
+diff --git a/apps/desktop/src/app/contrib/wiring.tsx b/apps/desktop/src/app/contrib/wiring.tsx
+index c921e19e..738a272e 100644
+--- a/apps/desktop/src/app/contrib/wiring.tsx
++++ b/apps/desktop/src/app/contrib/wiring.tsx
+@@ -102,7 +102,6 @@ import { useHudHandoff } from '../hud/handoff'
+ import { ModelPickerOverlay } from '../model-picker-overlay'
+ import { ModelVisibilityOverlay } from '../model-visibility-overlay'
+ import {
+-  mainChatOccupied,
+   openSession,
+   openSessionFromPicker,
+   type OpenSessionNavigate,
+@@ -709,16 +708,16 @@ export function ContribWiring({ children }: { children: ReactNode }) {
+   // workspace; an explicit worktree path also drills the sidebar into that
+   // project so the new lane is visible.
+   //
+-  // `openTab` is the sidebar "+" behavior: once a chat is loaded, stack a new
+-  // tab instead of replacing it (see mainChatOccupied). The composer's
+-  // "branch off into a new worktree" flow keeps the fresh-draft path — it
+-  // prefills the MAIN composer right after, so it has to own that surface.
++  // The sidebar "+" appends a tab — a new session never replaces a loaded
++  // chat's tab, empty or not. The composer's "branch off into a new worktree"
++  // flow keeps the fresh-draft path — it prefills the MAIN composer right
++  // after, so it has to own that surface.
+   const startSessionInWorkspace = useCallback(
+     (path: null | string, options?: { openTab?: boolean; owner?: AgentProfileRoute }) => {
+       const owner = options?.owner
+       setWorkspaceScope('sessions')
+ 
+-      if (options?.openTab && mainChatOccupied(activeSessionIdRef.current, $selectedStoredSessionId.get())) {
++      if (options?.openTab) {
+         void openNewSessionTile('center', {
+           cwd: path,
+           listed: false,
+@@ -1074,7 +1073,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
+     ...archiveSessionActions(archiveSession, unarchiveSession),
+     openNewSessionTab,
+     requestGateway,
+-    startFreshSession: startFreshSessionDraft,
++    startFreshSession: openNewSessionTab,
+     toggleCommandCenter,
+     toggleSelectedPin
+   })
+@@ -1147,6 +1146,9 @@ export function ContribWiring({ children }: { children: ReactNode }) {
+     onNavigate: item => {
+       if (item.action === 'new-session') {
+         noteUserSessionOpen()
++        setWorkspaceScope('sessions')
++        openNewSessionTab()
++        return
+       }
+ 
+       selectSidebarItem(item)
+@@ -1175,10 +1177,15 @@ export function ContribWiring({ children }: { children: ReactNode }) {
+     onReload: reloadFromMessage,
+     onRemoveAttachment: id => void composer.removeAttachment(id),
+     onRestoreToMessage: restoreToMessage,
+-    // Already on screen (open tile, or the main session)? Jump to its tab;
+-    // otherwise load it into main. Same owner-aware door every other session
+-    // link uses (openStoredSession).
+-    onResumeSession: openStoredSession,
++    // A plain sidebar click opens the chat in a TAB: already on screen (open
++    // tile, or the main session)? Jump to its tab without moving it; otherwise
++    // append a new tab at the end of the strip. Never replaces another tab.
++    onResumeSession: (sessionId, session) => {
++      openSession(sessionId, navigate, 'tab', {
++        ownerRoute: sessionOwnerRouteFromRow(session),
++        workspaceMode: 'sessions'
++      })
++    },
+     onRetryResume: sessionId => retryManualRouteResume(resumeSession, sessionId),
+     onSteer: steerPrompt,
+     onStartVoiceChat: said => createBackendSessionForSend(said, { voiceChat: said }),
+diff --git a/apps/desktop/src/app/redesign/developer-tool-panel.ts b/apps/desktop/src/app/redesign/developer-tool-panel.ts
+index d14759da..2b21578d 100644
+--- a/apps/desktop/src/app/redesign/developer-tool-panel.ts
++++ b/apps/desktop/src/app/redesign/developer-tool-panel.ts
+@@ -1,3 +1,4 @@
++import {getForkPreview,routeForkPreview,closeForkPreview,mountForkPreview} from '../../../fork-preview.mjs'
+ import { atom, computed } from 'nanostores'
+ 
+ import { togglePaneReveal } from '@/components/pane-shell'
+@@ -654,7 +655,25 @@ function hideSidePanel(shown: string[]): void {
+  *  or show it again as it was hidden. Classic's button is positional (it folds the outermost column
+  *  right of the chat), which here is whichever tool zone happens to stand last, not the panel. False
+  *  where that positional toggle still applies (classic, and the medium layout's sheets). */
++export function hideOutsidePanel20(){
++  if(!panelDocked())return
++  const shown=shownTools()
++  if(shown.length)hideSidePanel(shown)
++}
++
++export function toggleColumnPanel20(index?:number):boolean{
++  const target=routeForkPreview(null,null,index)
++  if(!target)return false
++  const previous=getForkPreview()
++  closeForkPreview()
++  if(previous?.group===target.group&&previous.index===target.index)return true
++  hideOutsidePanel20()
++  mountForkPreview(target,'overview20',()=>{})
++  return true
++}
++
+ export function toggleDeveloperToolPanel(): boolean {
++  if(toggleColumnPanel20())return true
+   if (!panelDocked()) {
+     return false
+   }
+diff --git a/apps/desktop/src/app/redesign/portal-conversation-header.tsx b/apps/desktop/src/app/redesign/portal-conversation-header.tsx
+index cebaf558..f2a50527 100644
+--- a/apps/desktop/src/app/redesign/portal-conversation-header.tsx
++++ b/apps/desktop/src/app/redesign/portal-conversation-header.tsx
+@@ -1,5 +1,8 @@
++import {toggleColumnPanel20} from './developer-tool-panel'
++import {getForkPreview,subscribeForkPreview} from '../../../fork-preview.mjs'
++import {Column20,CloseColumn20} from '@/components/pane-shell/tree/renderer/column-context20'
+ import { useStore } from '@nanostores/react'
+-import { useCallback } from 'react'
++import { useCallback,useContext,useSyncExternalStore } from 'react'
+ import { useLocation, useNavigate } from 'react-router'
+ 
+ import { hudTargetSessionId } from '@/app/hud/handoff'
+@@ -427,6 +430,7 @@ function PortalSimpleStackedTools({ paneId }: { paneId: string }) {
+     <div className="portal-chat-bar-tools" data-slot="portal-simple-stacked-tools">
+       <PortalChatsToggle />
+       <PortalSidePanelToggle />
++      <CloseColumn20 />
+     </div>
+   )
+ }
+@@ -447,6 +451,7 @@ export function PortalConversationHeader({ paneId }: { paneId: string }) {
+       <PortalChatsToggle />
+       <PortalSidePanelToggle />
+       <PortalViewMenu />
++      <CloseColumn20 />
+     </div>
+   )
+ }
+@@ -588,17 +593,20 @@ export function PortalChatsToggle({ variant = 'chrome' }: { variant?: 'chrome' |
+ export function PortalSidePanelToggle() {
+   const { t } = useI18n()
+   const { right } = useSidebarEdges()
+-  const label = right.open ? t.titlebar.hideRightSidebar : t.titlebar.showRightSidebar
++  const column=useContext(Column20)
++  const preview=useSyncExternalStore(subscribeForkPreview,getForkPreview)
++  const opened=column&&column.count>1?preview?.index===column.index:right.open
++  const label = opened ? t.titlebar.hideRightSidebar : t.titlebar.showRightSidebar
+ 
+   return (
+     <Tip label={label} placement="toolbar">
+       <Button
+         aria-expanded={right.expanded}
+         aria-label={label}
+-        aria-pressed={right.open}
++        aria-pressed={opened}
+         className="portal-chrome-button"
+         data-slot="portal-side-panel-toggle"
+-        onClick={() => right.toggle()}
++        onClick={() => {if(!column||column.count===1||!toggleColumnPanel20(column.index))right.toggle()}}
+         onPointerDown={event => event.stopPropagation()}
+         size="icon-titlebar"
+         type="button"
+diff --git a/apps/desktop/src/app/session/hooks/use-message-stream/gateway-event/tools.ts b/apps/desktop/src/app/session/hooks/use-message-stream/gateway-event/tools.ts
+index fcd01f8a..5875003e 100644
+--- a/apps/desktop/src/app/session/hooks/use-message-stream/gateway-event/tools.ts
++++ b/apps/desktop/src/app/session/hooks/use-message-stream/gateway-event/tools.ts
+@@ -193,6 +193,7 @@ export function handleToolEvent(ctx: GatewayEventContext): boolean {
+ 
+   if (event.type === 'tool.complete') {
+     if (sessionId) {
++      if (!event.replayed && !sessionInterrupted(sessionId)) window.dispatchEvent(new CustomEvent('pulse20:event',{detail:[{type:event.type},sessionId,payload]}))
+       flushQueuedDeltas(sessionId)
+ 
+       const state = $sessionStates.get()[sessionId]
+@@ -273,6 +274,7 @@ export function handleToolEvent(ctx: GatewayEventContext): boolean {
+         event.type
+       )
+ 
++      if (!event.replayed) window.dispatchEvent(new CustomEvent('pulse20:event',{detail:[{type:event.type},sessionId,payload]}))
+       // A finished subagent may have handed off a running background process
+       // (or had its own background processes reaped at teardown).
+       if (acceptWhileInterrupted) {
+diff --git a/apps/desktop/src/app/session/hooks/use-model-controls.ts b/apps/desktop/src/app/session/hooks/use-model-controls.ts
+index ef02ade7..e35ce04e 100644
+--- a/apps/desktop/src/app/session/hooks/use-model-controls.ts
++++ b/apps/desktop/src/app/session/hooks/use-model-controls.ts
+@@ -61,6 +61,20 @@ import {
+ } from './model-pick-ledger'
+ import { monotonicRevision } from './use-message-stream/utils'
+ 
++let pinnedModelAccount = ''
++
++/** The next model pick uses this pooled login. Empty clears it. */
++export function pinNextModelAccount(accountId: string) {
++  pinnedModelAccount = accountId
++}
++
++function takePinnedModelAccount() {
++  const accountId = pinnedModelAccount
++  pinnedModelAccount = ''
++
++  return accountId
++}
++
+ interface ModelControlsOptions {
+   cacheOwnerConnectionId?: string
+   /** Desktop route alias for provider setup; cacheProfile may be a backend target. */
+@@ -450,6 +464,7 @@ export function useModelControls({
+   // busy primary turn.
+   const selectModel = useCallback(
+     async (selection: ModelSelection): Promise<boolean> => {
++      const pinnedAccount = takePinnedModelAccount()
+       const primaryRuntimeId = $activeSessionId.get()
+       const liveSessionId = 'sessionId' in selection ? (selection.sessionId ?? null) : primaryRuntimeId
+       const touchesPrimary = !liveSessionId || liveSessionId === primaryRuntimeId
+@@ -701,7 +716,7 @@ export function useModelControls({
+         requestGateway<ModelSwitchResponse>('config.set', {
+           session_id: liveSessionId,
+           key: 'model',
+-          value: `${selection.model} --provider ${selection.provider}${scope}`,
++          value: `${selection.model} --provider ${selection.provider}${pinnedAccount ? ` --account ${pinnedAccount}` : ''}${scope}`,
+           ...(confirmExpensiveModel ? { confirm_expensive_model: true } : {})
+         })
+ 
+diff --git a/apps/desktop/src/app/settings/providers-settings.tsx b/apps/desktop/src/app/settings/providers-settings.tsx
+index 68b43b5e..73e118c9 100644
+--- a/apps/desktop/src/app/settings/providers-settings.tsx
++++ b/apps/desktop/src/app/settings/providers-settings.tsx
+@@ -742,6 +742,18 @@ function ConnectedProviderRow({
+         <div className={cn(!redesign && 'px-3')}>
+           <CliLoginAccounts profile={profile} provider={provider} />
+         </div>
++      ) : ['openai-codex', 'xai-oauth', 'nous', 'minimax-oauth', 'anthropic', 'qwen-oauth'].includes(provider.id) ? (
++        <div className={cn(!redesign && 'px-3 pb-2')}>
++          <Button
++            data-slot="connect-another-account"
++            onClick={() => startManualProviderOAuth(provider.id, profile, 'new')}
++            size="sm"
++            type="button"
++            variant="ghost"
++          >
++            {copy.connectOneMore}
++          </Button>
++        </div>
+       ) : null}
+     </div>
+   )
+@@ -1161,6 +1173,7 @@ export function ProvidersSettings({
+     <SettingsContent>
+       {viewTabs}
+       <SettingsProfileScope className="mb-5" />
++      <PonytailSwitch />
+       <OAuthPicker
+         disconnecting={disconnecting}
+         embedded={embedded}
+@@ -1281,3 +1294,31 @@ interface ProvidersSettingsProps {
+   showViewSwitcher?: boolean
+   view: ProviderView
+ }
++
++function PonytailSwitch(){
++  const ru=useI18n().locale==='ru'
++  const api=(window as Window & {hermesDesktop?:{fork20Ponytail?:(state?:boolean)=>Promise<boolean>}}).hermesDesktop?.fork20Ponytail
++  const [enabled,setEnabled]=useState<boolean|null>(null)
++  const [busy,setBusy]=useState(false)
++  const [failed,setFailed]=useState(false)
++  useEffect(()=>{
++    if(!api)return
++    let current=true
++    const refresh=()=>api().then(value=>{if(current){setEnabled(value);setFailed(false)}}).catch(()=>{if(current)setFailed(true)})
++    void refresh()
++    window.addEventListener('focus',refresh)
++    return ()=>{current=false;window.removeEventListener('focus',refresh)}
++  },[api])
++  if(!api)return null
++  return <div className="mb-5 rounded-xl border p-3">
++    <label className="flex items-center justify-between gap-3">
++      <span><strong>Ponytail</strong><br/><span className="text-sm opacity-80">{ru?'Только для облачных моделей, включая Claude Code (VPS). Локальные модели работают без Ponytail.':'Cloud models only, including Claude Code (VPS). Local models always skip Ponytail.'}</span></span>
++      <input type="checkbox" role="switch" aria-label="Ponytail" style={{width:22,height:22,flexShrink:0}} disabled={busy||enabled===null} checked={enabled===true} onChange={async e=>{
++        const next=e.currentTarget.checked
++        setBusy(true)
++        try{setEnabled(await api(next));setFailed(false)}catch{setFailed(true)}finally{setBusy(false)}
++      }}/>
++    </label>
++    {failed&&<div role="alert">{ru?'Не удалось прочитать или сохранить настройку Ponytail.':'Unable to read or save the Ponytail setting.'}</div>}
++  </div>
++}
+diff --git a/apps/desktop/src/app/shell/model-catalog-menu.tsx b/apps/desktop/src/app/shell/model-catalog-menu.tsx
+index 930b61ba..7ed03c19 100644
+--- a/apps/desktop/src/app/shell/model-catalog-menu.tsx
++++ b/apps/desktop/src/app/shell/model-catalog-menu.tsx
+@@ -1,3 +1,4 @@
++import { pinNextModelAccount } from '@/app/session/hooks/use-model-controls'
+ import type { ModelOptionProvider, ModelOptionsResult, ModelPricing } from '@hermes/shared'
+ import {
+   DEFAULT_REASONING_EFFORT,
+@@ -250,6 +251,14 @@ interface ProviderGroup {
+   provider: ModelOptionProvider
+ }
+ 
++function accountIdOf(provider: ModelOptionProvider): string {
++  return typeof provider.accountId === 'string' ? provider.accountId : ''
++}
++
++function familyRowKey(provider: ModelOptionProvider, familyId: string): string {
++  return `${provider.slug}:${accountIdOf(provider)}:${familyId}`
++}
++
+ function queryErrorMessage(error: unknown): null | string {
+   return error ? (error instanceof Error ? error.message : String(error)) : null
+ }
+@@ -506,7 +515,15 @@ export function ModelCatalogMenu({
+ 
+   const selectFamily = useSelectModelFamily({ controller, defaultEffort, recordRecent: portal, trackSelection })
+ 
++  const selectPinnedFamily = (family: ModelFamily, provider: ModelOptionProvider) => {
++    pinNextModelAccount(accountIdOf(provider))
++
++    return selectFamily(family, provider)
++  }
++
+   const selectCustom = async (slug: string, provider: ModelOptionProvider) => {
++    pinNextModelAccount(accountIdOf(provider))
++
+     if (!(await selectFamily({ fastId: null, id: slug }, provider))) {
+       return
+     }
+@@ -533,16 +550,16 @@ export function ModelCatalogMenu({
+       ...expired.map((provider): KbRow => ({ key: `reauth:${provider.slug}`, kind: 'reauth', provider })),
+       ...favoriteRows.map(({ family, provider }): KbRow => ({
+         family,
+-        key: `${provider.slug}:${family.id}`,
++        key: familyRowKey(provider, family.id),
+         kind: 'family',
+         provider
+       })),
+       ...groups.flatMap(group =>
+-        collapsedProviders.includes(group.provider.slug) && !search
++        collapsedProviders.includes(`${group.provider.slug}:${accountIdOf(group.provider)}`) && !search
+           ? []
+           : group.families.map((family): KbRow => ({
+               family,
+-              key: `${group.provider.slug}:${family.id}`,
++              key: familyRowKey(group.provider, family.id),
+               kind: 'family',
+               provider: group.provider
+             }))
+@@ -607,7 +624,7 @@ export function ModelCatalogMenu({
+     }
+ 
+     if (!rowIsCurrent(row)) {
+-      void selectFamily(row.family, row.provider)
++      void selectPinnedFamily(row.family, row.provider)
+     }
+ 
+     closeMenu()
+@@ -826,7 +843,7 @@ export function ModelCatalogMenu({
+             <DropdownMenuGroup className="py-0.5">
+               <DropdownMenuLabel className={catalogGroupLabel} data-model-picker-heading="true">{copy.favorites}</DropdownMenuLabel>
+               {favoriteRows.map(({ family, provider }, index) => (
+-                <Fragment key={`${provider.slug}:${family.id}`}>
++                <Fragment key={familyRowKey(provider, family.id)}>
+                   {favoritesSpanProviders && favoriteRows[index - 1]?.provider.slug !== provider.slug ? (
+                     <DropdownMenuLabel className={favoriteProviderLabel} data-model-picker-heading="subheading">
+                       {providerDisplayName(provider.name)}
+@@ -838,9 +855,9 @@ export function ModelCatalogMenu({
+                     defaultEffort={defaultEffort}
+                     family={family}
+                     favorite
+-                    kbProps={kbRowProps(`${provider.slug}:${family.id}`)}
++                    kbProps={kbRowProps(familyRowKey(provider, family.id))}
+                     loadingModels={loadingModels}
+-                    onSelect={selectFamily}
++                    onSelect={selectPinnedFamily}
+                     onSubOpenChange={handleSubOpenChange}
+                     provider={provider}
+                     search={search}
+@@ -851,16 +868,17 @@ export function ModelCatalogMenu({
+           ) : null}
+           {groups.map(group => {
+             const slug = group.provider.slug
++            const collapseKey = `${slug}:${accountIdOf(group.provider)}`
+ 
+             // Collapsed when the user stored it (and not while searching, which
+             // spans every model regardless of collapse state).
+-            const collapsed = collapsedProviders.includes(slug) && !search
++            const collapsed = collapsedProviders.includes(collapseKey) && !search
+ 
+             return (
+-              <DropdownMenuGroup className="py-0.5" key={slug}>
++              <DropdownMenuGroup className="py-0.5" key={collapseKey}>
+                 <CatalogGroupHeading
+                   collapsed={collapsed}
+-                  onToggle={() => toggleCollapsedProvider(slug)}
++                  onToggle={() => toggleCollapsedProvider(collapseKey)}
+                   provider={group.provider}
+                   search={search}
+                 />
+@@ -871,7 +889,7 @@ export function ModelCatalogMenu({
+                 {!collapsed && !search ? <GroupUsageBasis group={group} /> : null}
+                 {!collapsed &&
+                   group.families.map((family, familyIdx) => (
+-                    <Fragment key={`${group.provider.slug}:${family.id}`}>
++                    <Fragment key={familyRowKey(group.provider, family.id)}>
+                       {!search && sectionTitle(group, familyIdx, copyPicker) ? (
+                         <DropdownMenuLabel className="px-2 pb-0.5 pt-1.5 text-[0.6rem] font-medium uppercase tracking-wide text-(--ui-text-tertiary)" data-model-picker-heading="true">
+                           {sectionTitle(group, familyIdx, copyPicker)}
+@@ -883,9 +901,9 @@ export function ModelCatalogMenu({
+                         defaultEffort={defaultEffort}
+                         family={family}
+                         favorite={favoriteSet.has(favoriteModelKey(group.provider.slug, family.id))}
+-                        kbProps={kbRowProps(`${group.provider.slug}:${family.id}`)}
++                        kbProps={kbRowProps(familyRowKey(group.provider, family.id))}
+                         loadingModels={loadingModels}
+-                        onSelect={selectFamily}
++                        onSelect={selectPinnedFamily}
+                         onSubOpenChange={handleSubOpenChange}
+                         provider={group.provider}
+                         search={search}
+@@ -1489,7 +1507,20 @@ function groupModels(
+     )
+ 
+     if (families.length > 0) {
+-      groups.push({ families, provider })
++      const accounts = (provider.usage?.accounts ?? []).filter(account => account.id)
++
++      if (accounts.length < 2) {
++        groups.push({ families, provider })
++      } else {
++        accounts.forEach((account, index) => {
++          const label = account.label?.trim() || String(index + 1)
++
++          groups.push({
++            families,
++            provider: { ...provider, accountId: account.id, name: `${provider.name} · ${label}` }
++          })
++        })
++      }
+     }
+   }
+ 
+diff --git a/apps/desktop/src/components/chat/preview-attachment.tsx b/apps/desktop/src/components/chat/preview-attachment.tsx
+index c7619d0c..a5474ae2 100644
+--- a/apps/desktop/src/components/chat/preview-attachment.tsx
++++ b/apps/desktop/src/components/chat/preview-attachment.tsx
+@@ -1,5 +1,7 @@
++import {Column20} from '@/components/pane-shell/tree/renderer/column-context20'
++import {getForkPreview,subscribeForkPreview,closeForkPreview} from '../../../fork-preview.mjs'
+ import { useStore } from '@nanostores/react'
+-import { useEffect, useRef, useState } from 'react'
++import { useEffect, useRef, useState, useContext, useSyncExternalStore } from 'react'
+ 
+ import { useSessionView } from '@/app/chat/session-view'
+ import { useI18n } from '@/i18n'
+@@ -65,7 +67,10 @@ export function PreviewAttachment({ target }: { target: string }) {
+   const requestTokenRef = useRef(0)
+   const targetRef = useRef(target)
+   const name = previewName(target)
+-  const isActive = openSources.includes(target)
++  const column=useContext(Column20)
++  const local=useSyncExternalStore(subscribeForkPreview,getForkPreview)
++  const multi=!!column&&column.count>1
++  const isActive = multi ? local?.index===column.index && local?.source===target : openSources.includes(target)
+ 
+   cwdRef.current = cwd
+   targetRef.current = target
+@@ -141,7 +146,8 @@ export function PreviewAttachment({ target }: { target: string }) {
+     }
+ 
+     if (isActive) {
+-      closePreviewForSource(target)
++      if(multi)closeForkPreview()
++      else closePreviewForSource(target)
+ 
+       return
+     }
+@@ -176,7 +182,8 @@ export function PreviewAttachment({ target }: { target: string }) {
+         throw new Error(`Could not open preview target: ${requestTarget}`)
+       }
+ 
+-      openPreview(preview)
++      if(multi)openPreview(preview,storedId,runtimeId,undefined,undefined,column.index,target)
++      else openPreview(preview)
+     } catch (error) {
+       if (
+         !mountedRef.current ||
+diff --git a/apps/desktop/src/components/pane-shell/tree/renderer/tree-group.tsx b/apps/desktop/src/components/pane-shell/tree/renderer/tree-group.tsx
+index fb3f4bd7..f6a9c4d8 100644
+--- a/apps/desktop/src/components/pane-shell/tree/renderer/tree-group.tsx
++++ b/apps/desktop/src/components/pane-shell/tree/renderer/tree-group.tsx
+@@ -1,3 +1,5 @@
++import {Column20} from './column-context20'
++import {useColumns20} from './columns20'
+ /**
+  * Group node renderer — a ZONE: header strip (tabs when stacked, minimize
+  * chevron) + the active pane's content, resolved from the contribution
+@@ -759,7 +761,32 @@ function headerDoubleClick(enabled: boolean, toggleCollapse: () => void) {
+   }
+ }
+ 
+-export function TreeGroup({
++type Group20Props={node:GroupNode,parentAxis?:'column'|'row',railSide?:'left'|'right',topEdge?:boolean,leftEdge?:boolean,rightEdge?:boolean}
++export function TreeGroup(props:Group20Props){
++  const {node}=props
++  const panes=useContributions('panes')
++  const hiddenPanes=useStore($hiddenTreePanes)
++  const narrow=useStore($narrowViewport)
++  const editMode=useStore($layoutEditMode)
++  const revealsHidden=useStore($layoutEditRevealsHidden)
++  const memoryKey=workspaceScopeKey(useStore($workspaceMode),useStore($workspaceOwnerKey))
++  const {activeId,shown}=resolveDisplayedGroupPanes(node,{hiddenPanes,memoryKey,narrow,paneFor:id=>panes.find(p=>p.id===id),revealsHidden})
++  const disabled=!!node.minimized||narrow||editMode||!node.panes.includes('workspace')
++  const columns=useColumns20(node.id,shown,activeId,(id:string)=>{noteActiveTreeGroup(node.id);activateTreePane(node.id,id)},disabled)
++  if(!columns.enabled)return <TreeGroupView {...props}/>
++  const count=columns.tabs.length
++  return <div data-fork-layout={count} className="relative flex min-w-0 min-h-0 flex-1 overflow-hidden">
++   {columns.menu}
++   {columns.tabs.map((id:string,i:number)=>columns.box(i,
++     <Column20.Provider value={{index:i,count,focused:i===columns.focus,close:()=>columns.close(i)}}>
++      <TreeGroupView {...props} mirror={count>1} focusedView={i===columns.focus} node={{...node,active:id}}
++        leftEdge={props.leftEdge&&i===0} rightEdge={props.rightEdge&&i===count-1}/>
++     </Column20.Provider>))}
++   {columns.overlay}
++  </div>
++}
++function TreeGroupView({
++  mirror=false,focusedView=true,
+   node,
+   parentAxis,
+   railSide = 'left',
+@@ -767,6 +794,8 @@ export function TreeGroup({
+   leftEdge = false,
+   rightEdge = false
+ }: {
++  mirror?:boolean
++  focusedView?:boolean
+   node: GroupNode
+   parentAxis?: 'column' | 'row'
+   railSide?: 'left' | 'right'
+@@ -881,6 +910,7 @@ export function TreeGroup({
+   // ever visited. Stateful resources can opt out of parking (the terminal keeps
+   // its PTY alive while hidden). Lazy remains deliberate: restored background
+   // tabs have no lifecycle entry and do not mount until first activation.
++
+   const lifecycleRef = useRef(emptyPaneLifecycleState())
+ 
+   if (!node.minimized && !isEmpty) {
+@@ -892,7 +922,7 @@ export function TreeGroup({
+   }
+ 
+   const paneLifecycle = lifecycleRef.current.entries
+-  const keptPanes = shown.filter(id => paneLifecycle[id] && paneLifecycle[id].lifecycle !== 'parked')
++  const keptPanes = shown.filter(id => (paneLifecycle[id] && paneLifecycle[id].lifecycle !== 'parked'))
+ 
+   // A parked session pane releases its transcript from the warm cache
+   // (#77311): publish which tiles are parked so use-session-state-cache stops
+@@ -904,10 +934,11 @@ export function TreeGroup({
+     .join('\n')
+ 
+   useEffect(() => {
++    if(!focusedView)return
+     setZoneParkedTiles(node.id, parkedSessionKey ? parkedSessionKey.split('\n') : [])
+ 
+     return () => setZoneParkedTiles(node.id, [])
+-  }, [node.id, parkedSessionKey])
++  }, [node.id, parkedSessionKey,focusedView])
+ 
+   // HIDE ≠ CLOSE for stateful guests: a minimized zone keeps only its
+   // keep-alive panes mounted (the embedded Browser's <webview> would otherwise
+@@ -922,7 +953,8 @@ export function TreeGroup({
+ 
+   // Portal replaces chat-only tabs with conversation chrome. Other zones
+   // retain the shared strip resolver and their persisted visibility choices.
+-  const zoneHeader = useZoneHeader(node, { active: activeId, isCollapsePane, paneFor, shown })
++  const normalHeader = useZoneHeader(node, { active: activeId, isCollapsePane, paneFor, shown })
++  const zoneHeader=mirror?{...normalHeader,stripVisible:true,hideNewTab:false}:normalHeader
+   const { conversationBar, conversationHeader, headerLeading, hideNewTab, pinFirstPaneId, stripTrailing, stripVisible } =
+     zoneHeader
+   const orderedShown = orderPinnedFirst(shown, pinFirstPaneId)
+@@ -1089,6 +1121,7 @@ export function TreeGroup({
+               <div aria-hidden="true" className="shrink-0" style={{ width: 'var(--panel-titlebar-left, 100%)' }} />
+             )}
+             {headerLeading}
++
+             {pageHeader && headerVisible ? (
+               <PageHeaderMenu menu={zoneMenu}>
+                 <ZonePageHeader belowControls={tabsBelowControls} render={pageHeader} />
+@@ -1318,13 +1351,14 @@ export function TreeGroup({
+               : undefined
+           }
+         >
++
+           {hostedPanes.map(paneId => (
+             <KeepAlivePaneSlot
+               groupId={node.id}
+               headerVisible={headerVisible}
+               key={paneId}
+               paneId={paneId}
+-              visible={paneId === activeId && !node.minimized}
++              visible={paneId===activeId && !node.minimized}
+               windowEnd={topEdge && rightEdge}
+               windowStart={topEdge && leftEdge}
+             />
+@@ -1337,7 +1371,7 @@ export function TreeGroup({
+           ) : (
+             inlinePanes.map(paneId => {
+               const pane = paneFor(paneId)
+-              const isActive = paneId === activeId && !node.minimized
++              const isActive = paneId===activeId && !node.minimized
+ 
+               return (
+                 <div
+@@ -1360,7 +1394,7 @@ export function TreeGroup({
+                     // resets) while the layer — and every other tab — stays.
+                     <PaneGroupContext.Provider value={node.id}>
+                       <PaneLifecycleContext.Provider
+-                        value={node.minimized ? 'hot-hidden' : (paneLifecycle[paneId]?.lifecycle ?? 'visible')}
++                        value={node.minimized ? 'hot-hidden' : (isActive ? 'visible' : paneLifecycle[paneId]?.lifecycle ?? 'hot-hidden')}
+                       >
+                         <PaneVisibleContext.Provider value={parentVisible && isActive}>
+                           <ContribBoundary id={pane.id} key={paneEpochs[paneId] ?? 0}>
+diff --git a/apps/desktop/src/i18n/ar_settings.ts b/apps/desktop/src/i18n/ar_settings.ts
+index e1eed7a2..3279876b 100644
+--- a/apps/desktop/src/i18n/ar_settings.ts
++++ b/apps/desktop/src/i18n/ar_settings.ts
+@@ -1124,6 +1124,7 @@ export const arSettings = {
+       connected: 'متصل',
+       collapse: 'طي',
+       connectAnother: 'ربط مزود آخر',
++      connectOneMore: 'ربط حساب آخر',
+       otherProviders: 'مزودون آخرون',
+       disconnect: 'قطع الاتصال',
+       disconnectInTerminal: 'قطع الاتصال (يشغّل أمر الإزالة في الطرفية)',
+diff --git a/apps/desktop/src/i18n/de.ts b/apps/desktop/src/i18n/de.ts
+index 01b16a15..a1400da9 100644
+--- a/apps/desktop/src/i18n/de.ts
++++ b/apps/desktop/src/i18n/de.ts
+@@ -2434,6 +2434,7 @@ export const deOverrides = {
+       connected: 'Verbunden',
+       collapse: 'Einklappen',
+       connectAnother: 'Weiteren Provider verbinden',
++      connectOneMore: 'Weiteres Konto verbinden',
+       otherProviders: 'Weitere Provider',
+       disconnect: 'Trennen',
+       disconnectInTerminal: 'Trennen (führt den Entfernungsbefehl im Terminal aus)',
+diff --git a/apps/desktop/src/i18n/en.ts b/apps/desktop/src/i18n/en.ts
+index fcf9257b..d2d27a09 100644
+--- a/apps/desktop/src/i18n/en.ts
++++ b/apps/desktop/src/i18n/en.ts
+@@ -1993,6 +1993,7 @@ export const en: Translations = {
+       connected: 'Connected',
+       collapse: 'Collapse',
+       connectAnother: 'Connect another provider',
++      connectOneMore: 'Connect another account',
+       otherProviders: 'Other providers',
+       disconnect: 'Disconnect',
+       disconnectInTerminal: 'Disconnect (runs the removal command in the terminal)',
+diff --git a/apps/desktop/src/i18n/es.ts b/apps/desktop/src/i18n/es.ts
+index 596a208c..162a5def 100644
+--- a/apps/desktop/src/i18n/es.ts
++++ b/apps/desktop/src/i18n/es.ts
+@@ -2423,6 +2423,7 @@ export const esOverrides = {
+       connected: 'Conectado',
+       collapse: 'Contraer',
+       connectAnother: 'Conectar otro proveedor',
++      connectOneMore: 'Conectar otra cuenta',
+       otherProviders: 'Otros proveedores',
+       disconnect: 'Desconectar',
+       disconnectInTerminal: 'Desconectar (ejecuta el comando de eliminación en el terminal)',
+diff --git a/apps/desktop/src/i18n/fr.ts b/apps/desktop/src/i18n/fr.ts
+index d29e23f0..e4ddc526 100644
+--- a/apps/desktop/src/i18n/fr.ts
++++ b/apps/desktop/src/i18n/fr.ts
+@@ -2438,6 +2438,7 @@ export const frOverrides = {
+       connected: 'Connecté',
+       collapse: 'Réduire',
+       connectAnother: 'Connecter un autre fournisseur',
++      connectOneMore: 'Connecter un autre compte',
+       otherProviders: 'Autres fournisseurs',
+       disconnect: 'Déconnecter',
+       disconnectInTerminal: 'Déconnecter (exécute la commande de suppression dans le terminal)',
+diff --git a/apps/desktop/src/i18n/ja.ts b/apps/desktop/src/i18n/ja.ts
+index 079944b1..a50fe623 100644
+--- a/apps/desktop/src/i18n/ja.ts
++++ b/apps/desktop/src/i18n/ja.ts
+@@ -1434,6 +1434,7 @@ export const jaOverrides = {
+       connected: '接続済み',
+       collapse: '折りたたむ',
+       connectAnother: '別のプロバイダーを接続',
++      connectOneMore: '別のアカウントを接続',
+       otherProviders: 'その他のプロバイダー',
+       removeConfirm: provider => `${provider} を削除しますか？`,
+       removeKeyManaged: provider => `${provider} は API キーで設定されています。API Keys から削除してください。`,
+diff --git a/apps/desktop/src/i18n/ru.ts b/apps/desktop/src/i18n/ru.ts
+index 37e700c6..c83ff922 100644
+--- a/apps/desktop/src/i18n/ru.ts
++++ b/apps/desktop/src/i18n/ru.ts
+@@ -1502,6 +1502,7 @@ export const ruOverrides = {
+       connected: 'Подключено',
+       collapse: 'Свернуть',
+       connectAnother: 'Подключить другой провайдер',
++      connectOneMore: 'Подключить ещё одного',
+       otherProviders: 'Другие провайдеры',
+       disconnect: 'Отключить',
+       disconnectInTerminal: 'Отключить (выполнит команду удаления в терминале)',
+diff --git a/apps/desktop/src/i18n/types.ts b/apps/desktop/src/i18n/types.ts
+index 43665112..44d20fe0 100644
+--- a/apps/desktop/src/i18n/types.ts
++++ b/apps/desktop/src/i18n/types.ts
+@@ -1815,6 +1815,7 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
+       connected: string
+       collapse: string
+       connectAnother: string
++      connectOneMore: string
+       otherProviders: string
+       disconnect: string
+       disconnectInTerminal: string
+diff --git a/apps/desktop/src/i18n/zh-hant_settings.ts b/apps/desktop/src/i18n/zh-hant_settings.ts
+index 18ba413a..8cf9a5fc 100644
+--- a/apps/desktop/src/i18n/zh-hant_settings.ts
++++ b/apps/desktop/src/i18n/zh-hant_settings.ts
+@@ -1705,6 +1705,7 @@ export const zhHantSettings = {
+       connected: '已連線',
+       collapse: '收合',
+       connectAnother: '連結其他提供方',
++      connectOneMore: '再連結一個帳號',
+       otherProviders: '其他提供方',
+       removeConfirm: provider => `移除 ${provider}？`,
+       removeKeyManaged: provider => `${provider} 由 API 金鑰設定。請從 API Keys 中移除。`,
+diff --git a/apps/desktop/src/i18n/zh.ts b/apps/desktop/src/i18n/zh.ts
+index 58ea1157..c840c86b 100644
+--- a/apps/desktop/src/i18n/zh.ts
++++ b/apps/desktop/src/i18n/zh.ts
+@@ -2054,6 +2054,7 @@ export const zhOverrides = {
+       connected: '已连接',
+       collapse: '收起',
+       connectAnother: '连接其他提供方',
++      connectOneMore: '再连接一个账号',
+       otherProviders: '其他提供方',
+       disconnect: '断开连接',
+       disconnectInTerminal: '断开连接（在终端中运行移除命令）',
+diff --git a/apps/desktop/src/store/onboarding.ts b/apps/desktop/src/store/onboarding.ts
+index 68a4eeeb..9fb2108b 100644
+--- a/apps/desktop/src/store/onboarding.ts
++++ b/apps/desktop/src/store/onboarding.ts
+@@ -1099,7 +1099,7 @@ export async function startProviderOAuth(provider: OAuthProvider, ctx: Onboardin
+   const account = attempt?.phase === 'requested' && attempt.provider === provider.id ? attempt.account : null
+   endCliAttempt()
+ 
+-  if (provider.flow === 'external') {
++  if (provider.flow === 'external' && account !== 'new') {
+     // Its CLI is not installed where Hermes runs: stop at the pick with the install sentence, nothing saved.
+     if (provider.cli_missing) {
+       setFlow({ status: 'error', provider, message: provider.cli_missing })
+@@ -1121,7 +1121,7 @@ export async function startProviderOAuth(provider: OAuthProvider, ctx: Onboardin
+   setFlow({ status: 'starting', provider })
+ 
+   try {
+-    const start = await startOAuthLogin(provider.id, ctx.scope)
++    const start = await startOAuthLogin(provider.id, ctx.scope, account === 'new' ? 'new' : undefined)
+ 
+     if (generation !== flowGeneration) {
+       void cancelOAuthSession(start.session_id, ctx.scope).catch(() => undefined)
+diff --git a/apps/desktop/src/store/preview.ts b/apps/desktop/src/store/preview.ts
+index 0075c4c1..7161de53 100644
+--- a/apps/desktop/src/store/preview.ts
++++ b/apps/desktop/src/store/preview.ts
+@@ -1,3 +1,4 @@
++import {routeForkPreview,closeForkPreview,mountForkPreview,getForkPreview} from '../../fork-preview.mjs'
+ import { pathToFileUrl, randomUuid } from '@hermes/shared'
+ import { atom, computed } from 'nanostores'
+ 
+@@ -235,7 +236,7 @@ const tabsByProfile = loadTabsByProfile()
+ function persistableTabs(tabs: PreviewTab[]): PreviewTab[] {
+   return tabs.filter(
+     tab =>
+-      tab.target.kind !== 'artifact' &&
++      !/^(url|file|artifact):fork-preview:/.test(tab.id) && tab.target.kind !== 'artifact' &&
+       !tab.target.transient &&
+       !(tab.target.previewKind === 'html' && tab.target.dataUrl)
+   )
+@@ -314,6 +315,7 @@ export function setPreviewScope(scope: string) {
+     return
+   }
+ 
++  closeForkPreview()
+   applyPreviewScope(next)
+ }
+ 
+@@ -856,7 +858,7 @@ export function markBrowserTabPopped(tabId: string, popped: boolean) {
+  *  the layout-tree mirror renders only these (#73890): switching sessions
+  *  swaps the drawer, and a popped-out Browser pane stays out. */
+ export const $dockedVisiblePreviewTabs = computed([$visiblePreviewTabs, $poppedBrowserTabIds], (tabs, popped) =>
+-  popped.size === 0 ? tabs : tabs.filter(tab => !popped.has(tab.id))
++  tabs.filter(tab => !/^(url|file|artifact):fork-preview:/.test(tab.id) && !popped.has(tab.id))
+ )
+ 
+ export const $previewReloadRequest = atom(0)
+@@ -1446,11 +1448,25 @@ export function openPreview(
+   profile?: null | string,
+   /** Explicit gateway connection owning `runtimeId` (e.g. a pooled background tile
+    *  whose stored session id has not bound yet). */
+-  ownerConnectionId?: null | string
++  ownerConnectionId?: null | string,
++  sourceColumn?:number,
++  sourceLabel?:string
+ ) {
+   // Stamp the tip, not an alias: the alias map is memory-only, so a tab
+   // stamped with a rotated-away id would be orphaned by the next relaunch.
+   const owner = currentSessionId(requestedOwner)
++  const focused = currentSessionId($focusedStoredSessionId.get())
++  // A direct open comes from the current chat surface. Agent events supply their own owner.
++  const fork = profile && normalizeProfileKey(profile)!==viewKey ? null : routeForkPreview(arguments.length===1?null:owner,focused,sourceColumn)
++  if(fork){
++    closeForkPreview()
++    const id: RightRailTabId=`${target.kind === 'artifact'?'artifact':target.kind==='file'?'file':'url'}:fork-preview:${randomUuid()}`
++    const connectionId=resolveOpenPreviewConnectionId(owner,focused,runtimeId,$activeSessionId.get(),undefined,ownerConnectionId)
++    $previewTabs.set([...$previewTabs.get(),{id,pinned:false,sessionId:owner??undefined,connectionId,target:withRenderMode(target)}])
++    setPendingRuntime(id,owner==null?runtimeId:null)
++    mountForkPreview({...fork,source:sourceLabel??target.source},id,(key:string)=>closeRightRailTabs(new Set([key])))
++    return
++  }
+   const current = $previewTabs.get()
+ 
+   // Reuse never crosses runtimes: with no stored id yet, the runtime decides
+@@ -1571,6 +1587,8 @@ export function openBrowserTab() {
+  *  preview-tile pane the layout tree keeps is actually visible, i.e. not
+  *  dismissed/hidden/minimized AND holding its zone's active slot. */
+ export function toggleBrowserTab() {
++  const local=getForkPreview()
++  if(local?.id.startsWith('url:fork-preview:')&&local.index===routeForkPreview(null,null)?.index){closeForkPreview();return}
+   const id = browserTabId($visiblePreviewTabs.get())
+ 
+   if (isPaneVisible(`${PREVIEW_TILE_PREFIX}:${id}`)) {
+@@ -1584,6 +1602,7 @@ export function toggleBrowserTab() {
+ 
+ /** Another Browser, always — the strip's "+". */
+ export function newBrowserTab() {
++  if(routeForkPreview($focusedStoredSessionId.get(),null))return openPreview(blankPage())
+   const id = mintBrowserTabId()
+ 
+   recordFeatureUse('browser_pane')
+@@ -1602,7 +1621,7 @@ export function newBrowserTab() {
+  *  replace the page already open. The fresh tab is the active Browser, so the
+  *  open lands in it. */
+ export function openUrlInNewBrowserTab(url: string, label: string) {
+-  newBrowserTab()
++  if(!routeForkPreview($focusedStoredSessionId.get(),null))newBrowserTab()
+   openPreview({ kind: 'url', label, source: url, url })
+ }
+ 
+@@ -1646,6 +1665,7 @@ export function prunePreviewTabsForSession(sessionId: string): void {
+ }
+ 
+ export function closeRightRailTab(tabId: string) {
++  if(getForkPreview()?.id===tabId)return closeForkPreview()
+   closeRightRailTabs(new Set([tabId]))
+ }
+ 
+diff --git a/apps/desktop/src/store/subagents.ts b/apps/desktop/src/store/subagents.ts
+index 3f3bdf5d..4f1b874f 100644
+--- a/apps/desktop/src/store/subagents.ts
++++ b/apps/desktop/src/store/subagents.ts
+@@ -13,6 +13,7 @@ export interface SubagentStreamEntry {
+ }
+ 
+ export interface SubagentProgress {
++  timedOut?: boolean
+   id: string
+   parentId: null | string
+   goal: string
+@@ -217,6 +218,7 @@ function toProgress(payload: SubagentPayload, prev: SubagentProgress | undefined
+   const filesWritten = strList(payload.files_written)
+ 
+   return {
++    timedOut: str(payload.status)==='timeout'||(status==='failed' && prev?.timedOut===true),
+     id: prev?.id ?? idOf(payload),
+     parentId: str(payload.parent_id) || prev?.parentId || null,
+     goal: str(payload.goal) || prev?.goal || 'Subagent',
+diff --git a/apps/desktop/vite.config.ts b/apps/desktop/vite.config.ts
+index 0142fa77..0c3b36fb 100644
+--- a/apps/desktop/vite.config.ts
++++ b/apps/desktop/vite.config.ts
+@@ -228,6 +228,7 @@ export default defineConfig(({ command }) => ({
+   },
+   resolve: {
+     alias: {
++      'react-colorful': 'B:/Hermes-src/hermes-agent/node_modules/.pnpm/react-colorful@5.8.1_react-_d390a1c42bfde0952c008f02a576afaf/node_modules/react-colorful',
+       '@/debug/dev-only': debugEntry(command, process.env as Record<string, string>),
+       '@': path.resolve(__dirname, './src'),
+       '@hermes/plugin-sdk': path.resolve(__dirname, './src/sdk/index.ts'),
+diff --git a/gateway/run_turn_prepare.py b/gateway/run_turn_prepare.py
+index 8fc537d8..b9486fa1 100644
+--- a/gateway/run_turn_prepare.py
++++ b/gateway/run_turn_prepare.py
+@@ -60,7 +60,8 @@ def _resolve_policy_agent_runtime(runner, policy, *, fallback=True, record_notic
+     frozen, model = policy.effective(authority)
+     provider = (frozen.get('model') or {}).get('provider')
+     runtime, fallback_entry = route_runtime(policy, frozen, model, route_launch_key(authority, policy, frozen),
+-                                            fallback=fallback)
++                                            fallback=fallback,
++                                            desktop_primary=getattr(policy, 'source', None) == 'gui')
+     if fallback_entry is not None:
+         from hermes_cli.fallback_config import pre_agent_fallback_notice
+         from agent.primary_auth_fallback import RUNTIME_KEY, set_pending_fallback, set_pending_primary_auth_failure
+diff --git a/gateway/session_worker_construct.py b/gateway/session_worker_construct.py
+index 705089c7..d1337ab8 100644
+--- a/gateway/session_worker_construct.py
++++ b/gateway/session_worker_construct.py
+@@ -152,7 +152,7 @@ def _dict_list(value):
+     return value is None or (isinstance(value, list) and all(isinstance(e, dict) for e in value))
+ 
+ 
+-def route_runtime(policy, frozen, model, key, *, fallback=True):
++def route_runtime(policy, frozen, model, key, *, fallback=True, desktop_primary=False):
+     """``(runtime, fallback_entry)`` for a launch-policy route: the session's FROZEN config and launch
+     credential, walking its own fallback chain on an AuthError unless ``fallback=False`` (a session
+     control asking which route the session itself runs). The one resolver an in-process turn
+@@ -178,6 +178,10 @@ def route_runtime(policy, frozen, model, key, *, fallback=True):
+             target_model=model, config=frozen)
+         if runtime is not None:
+             return runtime, None
++        if desktop_primary and not key:
++            runtime = _desktop_oauth_runtime(frozen, model, launch_url)
++            if runtime is not None:
++                return runtime, None
+         # Only a bound launch key is explicit: the frozen ``model.api_key`` is config, which the
+         # resolver already reads from the frozen scope, so a URL-matched credential pool still
+         # serves (and rotates on) the frozen endpoint.
+@@ -194,6 +198,38 @@ def route_runtime(policy, frozen, model, key, *, fallback=True):
+             explicit_api_key=key, explicit_base_url=launch_url, target_model=model)
+ 
+ 
++def _desktop_oauth_runtime(frozen, model, launch_url):
++    from gateway.run_turn_prepare import _session_override_uses_managed_oauth
++    from gateway.session_route_identity import resolved_route
++    from hermes_cli.auth import OAUTH_ACCOUNT_SELECTIONS, AuthError, _load_auth_store
++    from hermes_cli.route_identity import normalize_route_base_url
++    from hermes_cli.runtime_provider import resolve_runtime_provider
++
++    block = frozen.get('model') or {}
++    if any(block.get(k) for k in ('api_key', 'api_key_from', 'key_env', 'api_key_env')):
++        return None  # separately owned credentials are not profile OAuth
++    selections = _load_auth_store().get(OAUTH_ACCOUNT_SELECTIONS, {})
++    if not selections:
++        return None
++    provider, url = resolved_route(block, frozen)
++    if provider not in selections:
++        return None
++    endpoint = launch_url or url
++    if endpoint and not _session_override_uses_managed_oauth({'provider': provider, 'base_url': endpoint}):
++        return None
++    selected = selections[provider]
++    if not isinstance(selected, str) or not selected:
++        raise AuthError('Invalid selected OAuth account.', provider=provider, code='selected_oauth_unavailable')
++    runtime = resolve_runtime_provider(requested=provider, target_model=model, oauth_account_id=selected)
++    if runtime.get('credential_pool') is None:
++        return runtime  # endpoint owner supplies its own credential, as in the stock pool rung
++    if (runtime['api_mode'] == 'codex_app_server' or not _session_override_uses_managed_oauth(runtime)
++            or (endpoint and normalize_route_base_url(endpoint) != normalize_route_base_url(runtime['base_url']))):
++        raise AuthError('The selected OAuth account cannot serve this session route.',
++                        provider=provider, code='selected_oauth_unavailable')
++    return runtime
++
++
+ def worker_route(policy, construct):
+     """Child side: the ``api_key`` / ``base_url`` / ``api_mode`` overrides for the worker's agent, resolved
+     as the in-process turn resolves its route (``route_runtime`` with the launch key, if one was bound),
+@@ -209,7 +245,7 @@ def worker_route(policy, construct):
+     frozen, model = policy.effective()
+     if 'fallback_model' in construct:
+         frozen = {**frozen, 'fallback_providers': construct['fallback_model'] or [], 'fallback_model': None}
+-    runtime, fallback_entry = route_runtime(policy, frozen, model, construct['api_key'])
++    runtime, fallback_entry = route_runtime(policy, frozen, model, construct['api_key'], desktop_primary=getattr(policy, 'source', None) == 'gui')
+     if fallback_entry is not None:
+         return {}
+     api_mode = runtime.get('api_mode')
+diff --git a/hermes_cli/auth.py b/hermes_cli/auth.py
+index ddce7473..1d69cf15 100644
+--- a/hermes_cli/auth.py
++++ b/hermes_cli/auth.py
+@@ -770,6 +770,24 @@ def _save_private_json(target: Path, data: Any, *, fsync_dir: bool = False, **du
+     atomic_json_write(target, data, mode=0o600, fsync_dir=fsync_dir, **dump_kwargs)
+ 
+ 
++OAUTH_ACCOUNT_SELECTIONS = "oauth_account_selections"
++
++
++def oauth_selected(provider):
++    """Account id chosen in the Desktop account rail, or None.
++
++    shortcut: reads auth.json on every call; upgrade: mtime cache if hot.
++    """
++    try:
++        store = json.loads(read_store_text(_auth_file_path()))
++        selected = store.get(OAUTH_ACCOUNT_SELECTIONS)
++        value = selected.get(provider) if isinstance(selected, dict) else None
++        return value if isinstance(value, str) and value.strip() else None
++    except Exception:
++        return None
++
++
++
+ def _save_auth_store(auth_store: dict[str, Any], target_path: Optional[Path] = None) -> Path:
+     """Atomically persist *auth_store* (0o600, parent tightened to 0o700) to the active store, or to
+     an explicit *target_path* (e.g. the global-root write-through for rotating xAI OAuth grants)."""
+diff --git a/hermes_cli/plugins_context.py b/hermes_cli/plugins_context.py
+index b5dbcd6c..2e1ef2f9 100644
+--- a/hermes_cli/plugins_context.py
++++ b/hermes_cli/plugins_context.py
+@@ -861,6 +861,9 @@ class PluginContext(PluginCapabilityCtxMixin, PluginIdleTaskCtxMixin):
+ 
+     def register_hook(self, hook_name: str, callback: Callable, *, hold_stream: bool = False) -> PluginRegistration:
+         """Register a lifecycle hook callback (``PluginDispatchMixin.track_hook``)."""
++        if hook_name == "pre_llm_call" and self.manifest.name == "ponytail":
++            from agent.fork_ponytail import wrap_ponytail
++            callback = wrap_ponytail(callback)
+         return self._manager.track_hook(self, hook_name, callback, hold_stream=hold_stream)
+ 
+     def register_middleware(self, kind: str, callback: Callable) -> PluginRegistration:
+diff --git a/hermes_cli/runtime_provider.py b/hermes_cli/runtime_provider.py
+index e5b72ac8..6185d850 100644
+--- a/hermes_cli/runtime_provider.py
++++ b/hermes_cli/runtime_provider.py
+@@ -911,7 +911,7 @@ def _optional_runtime_pool(provider: str) -> Optional[CredentialPool]:
+ 
+ 
+ def _resolve_from_pool(provider: str, requested_provider: str, model_cfg: dict[str, Any], explicit_api_key, explicit_base_url,
+-                       target_model) -> Optional[dict[str, Any]]:
++                       target_model, oauth_account_id=None) -> Optional[dict[str, Any]]:
+     """Runtime from the provider's credential pool, or None to continue down the ladder."""
+     if _is_external_process_provider(provider):
+         return None  # its own rung reads the pool and keeps the launch command (background review reads rt["command"])
+@@ -923,6 +923,14 @@ def _resolve_from_pool(provider: str, requested_provider: str, model_cfg: dict[s
+     should_use_pool = provider != "openrouter" or _openrouter_should_use_pool(requested_provider, model_cfg, explicit_api_key,
+                                                                              explicit_base_url)
+     pool = _optional_runtime_pool(provider) if should_use_pool else None
++    if oauth_account_id is not None and pool is not None:
++        # load_pool returns a fresh snapshot. Only narrow an owned, persisted OAuth row;
++        # store reconciliation and writes merge by ID and cannot add siblings back to it.
++        pool._entries = [e for e in pool.entries() if e.id == oauth_account_id and e.auth_type == AUTH_TYPE_OAUTH
++                         and e.id in (pool._store_seen or {})]
++        if len(pool._entries) != 1:
++            return None
++        pool.selected_oauth_id = oauth_account_id
+     if base_url_host_matches(cfg_url, "azure.com"):
+         pool = anthropic_foundry_pool(pool, cfg_url)
+     picked = choose_pool_key(pool, provider, model=target_model)
+@@ -1384,7 +1392,8 @@ def _openrouter_fallback(requested_provider, explicit_api_key, explicit_base_url
+ 
+ 
+ def resolve_runtime_provider(*, requested: Optional[str] = None, explicit_api_key: Optional[str] = None,
+-                             explicit_base_url: Optional[str] = None, target_model: Optional[str] = None) -> dict[str, Any]:
++                             explicit_base_url: Optional[str] = None, target_model: Optional[str] = None,
++                             oauth_account_id: Optional[str] = None) -> dict[str, Any]:
+     """Resolve runtime provider credentials for agent execution. Ladder (order is behavior — each
+     rung returns or raises, else falls to the next):
+       1. disabled-provider guard (``providers.<name>.enabled: false``)
+@@ -1412,7 +1421,16 @@ def resolve_runtime_provider(*, requested: Optional[str] = None, explicit_api_ke
+     requested_alias = requested_provider
+     requested_provider, explicit_base_url = expand_direct_api_alias(requested_provider, explicit_base_url)
+     _raise_if_local_alias_missing_endpoint(requested_provider, explicit_base_url)
+-    runtime = next(r for r in _ladder_rungs(requested_provider, explicit_api_key, explicit_base_url, target_model) if r)
++    if oauth_account_id is None:
++        runtime = next(r for r in _ladder_rungs(requested_provider, explicit_api_key, explicit_base_url, target_model) if r)
++    else:
++        # Intentional OAuth rebind of an already-validated Desktop route: no singleton/env rung.
++        provider = resolve_provider(requested_provider)
++        runtime = _resolve_from_pool(provider, requested_provider, _get_model_config(), None, None,
++                                     target_model, oauth_account_id)
++        if runtime is None:
++            raise AuthError("The selected OAuth account is unavailable; choose another account or sign in again.",
++                            provider=provider, code="selected_oauth_unavailable")
+     _raise_for_credentialless_bare_custom(requested_provider, runtime)
+     # model.openai_runtime is applied ONCE, after the ladder: every rung (pool, OAuth store,
+     # explicit --api-key/--base-url, env key) hardcodes the wire api_mode for openai/openai-codex,
+diff --git a/hermes_cli/web_routers/oauth.py b/hermes_cli/web_routers/oauth.py
+index dc1ad2c0..49012562 100644
+--- a/hermes_cli/web_routers/oauth.py
++++ b/hermes_cli/web_routers/oauth.py
+@@ -1034,12 +1034,11 @@ async def cancel_oauth_session(session_id: str, request: Request, profile: Optio
+ 
+ @router.get("/api/providers/oauth/{provider_id}/accounts")
+ async def list_cli_login_accounts(provider_id: str, profile: Optional[str] = None):
+-    """The profile's pooled accounts of an external CLI provider and their state. Read-only, no secrets."""
++    """The profile's pooled accounts for a provider and their state. Read-only, no secrets. Browser-OAuth
++    (device_code/pkce) providers pool accounts too, not just external CLIs, so there is no cli_login gate."""
+     _validate_oauth_profile(profile)
+ 
+     def _run():
+-        if oauth_cli_login.cli_login_profile(provider_id) is None:
+-            raise HTTPException(400, f"{provider_id} has no sign-in Hermes can run")
+         return {"provider": provider_id, "accounts": oauth_cli_login.account_rows(provider_id)}
+ 
+     return await scoped_to_thread(profile, _run)
+@@ -1053,8 +1052,7 @@ async def remove_cli_login_account(provider_id: str, entry_id: str, request: Req
+     _validate_oauth_profile(profile)
+ 
+     def _run():
+-        if oauth_cli_login.cli_login_profile(provider_id) is None:
+-            raise HTTPException(400, f"{provider_id} has no sign-in Hermes can run")
++        # No cli_login gate: browser-OAuth providers pool accounts too; remove_account drops the pool entry.
+         if not oauth_cli_login.remove_account(provider_id, entry_id):
+             raise HTTPException(404, "No such account")
+         return {"ok": True, "provider": provider_id}
