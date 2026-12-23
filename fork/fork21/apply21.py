@@ -29,6 +29,11 @@ if state[main] == exp[main]['original']:
     run(node, here / 'patch-userdata21.mjs', at(main))
 if acl in exp and state[acl] == exp[acl]['original']:  # Windows-only: icacls walk on fork switch
     run(sys.executable, '-I', here / 'patch-acl-fastboot.py', at(acl))
+for stamp in ('resources/install-stamp.json', 'resources/agent-payload/hermes-agent/install-stamp.json'):
+    # Version label in the window corner comes from displayVersion.
+    if at(stamp).is_file():
+        b = at(stamp).read_bytes()
+        at(stamp).write_bytes(b.replace(b'"displayVersion": "1.08.20"', b'"displayVersion": "1.08.21"'))
 bad = [k for k, v in exp.items() if sha(at(k)) != v['fork21']]
 if bad:
     sys.exit('FAIL ' + ', '.join(bad))
