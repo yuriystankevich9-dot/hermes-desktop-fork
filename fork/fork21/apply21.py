@@ -36,6 +36,9 @@ for stamp in ('resources/install-stamp.json', 'resources/agent-payload/hermes-ag
     if at(stamp).is_file():
         b = at(stamp).read_bytes()
         at(stamp).write_bytes(b.replace(b'"displayVersion": "1.08.20"', b'"displayVersion": "1.08.21"'))
+# The window corner shows the stamp compiled into this chunk, not install-stamp.json.
+chunk = at(f'{dist}/electron-chunk-chunk-5SICBMPS.mjs')
+chunk.write_bytes(chunk.read_bytes().replace(b'displayVersion:"1.08.20"', b'displayVersion:"1.08.21"'))
 bad = [k for k, v in exp.items() if sha(at(k)) != v['fork21']]
 if bad:
     sys.exit('FAIL ' + ', '.join(bad))

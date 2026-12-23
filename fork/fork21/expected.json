@@ -18,5 +18,9 @@
   "resources/app.asar.unpacked/dist/assets/main-D_iDMdca.js": {
     "original": "8825042be88244011084fbcb29da5507013f676fb6c59a025edf0427577fbfd8",
     "fork21": "7e32c1a75337d893a50b7c3871d9ecb296e5144a9259aa26ad629affe8ca2e65"
+  },
+  "resources/app.asar.unpacked/dist/electron-chunk-chunk-5SICBMPS.mjs": {
+    "original": "b3a4e52dafbdf770b224a805b3875cd2ccbc1c82a2532d93c3faed6c9fa4e1da",
+    "fork21": "a55abb6137e9232be4f3fd51ff1034f42f895d31921e4ed09d40f203d630937f"
   }
 }
