@@ -91,6 +91,10 @@ def _view(path, store):
     selected_map = store.get(OAUTH_ACCOUNT_SELECTIONS, {})
     providers = []
     names, moved = _load_names(), False
+    try:
+        plans = json.loads(_plans_file().read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        plans = {}
     for provider, raw in sorted(store.get('credential_pool', {}).items()):
         if not _PROVIDER_ID.fullmatch(provider):
             continue
@@ -112,6 +116,8 @@ def _view(path, store):
                 item = {'id': account, 'label': f'Account {account[:8]}', 'state': state}
                 if account in names:
                     item['label'] = names[account]
+                if isinstance(plans, dict) and plans.get(account) == 'free':
+                    item['plan'] = 'free'
                 if state == 'cooldown':
                     reset = _parse_absolute_timestamp(row.get('last_error_reset_at'))
                     if reset is not None and isfinite(reset) and 0 < reset < 253402300800:
@@ -200,6 +206,9 @@ def _grok_window(token):
                          timeout=5, follow_redirects=False)
     response.raise_for_status()
     config = response.json()['config']
+    if 'creditUsagePercent' not in config and 'productUsage' not in config:
+        # Free Grok plan: billing has no credit meter at all (paid plans always report both).
+        return {'kind': 'free'}
     used = config['creditUsagePercent']
     period = config['currentPeriod']
     end = _parse_absolute_timestamp(period['end'])
@@ -209,6 +218,27 @@ def _grok_window(token):
         return {'kind': kind if kind in ('daily', 'weekly', 'monthly') else 'period',
                 'remaining': max(0, 100 - used), 'resetAt': end}
     return None
+
+
+def _plans_file():
+    return _names_file().with_name('plans.json')
+
+
+def _set_free(account, free):
+    try:
+        plans = json.loads(_plans_file().read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        plans = {}
+    if not isinstance(plans, dict) or bool(plans.get(account) == 'free') == free:
+        return
+    if free:
+        plans[account] = 'free'
+    else:
+        plans.pop(account, None)
+    try:
+        _plans_file().write_text(json.dumps(plans, indent=2), encoding='utf-8')
+    except OSError:
+        pass  # label only; next check retries
 
 
 def _codex_windows(token, account_id):
@@ -258,6 +288,11 @@ def limit_summary(params, *, session_id=None):
             account_id = row.get('account_id')
             return {'windows': _codex_windows(token, account_id if isinstance(account_id, str) else None)}
         window = _grok_window(token)
+        if window and window['kind'] == 'free':
+            _set_free(account, True)
+            return empty
+        if window:
+            _set_free(account, False)
         return {'windows': [window]} if window else empty
     except Exception:
         # Read-only and fail-closed: no provider payload, credentials or network exception reaches the UI.
@@ -291,7 +326,13 @@ def check_limit(params, *, session_id=None):
                 quota_cooldown = row.get('last_status') == 'exhausted' and (
                     row.get('cooldown_kind') in ('window', 'quota') or row.get('failure_reason') == 'usage_window')
                 window = _grok_window(token)
-                available = window['remaining'] > 0 if window else None
+                if window:
+                    _set_free(account, window['kind'] == 'free')
+                if window and window['kind'] == 'free':
+                    window = None
+                    available = True  # free plan still answers through the CLI proxy; no meter to bench on
+                else:
+                    available = window['remaining'] > 0 if window else None
                 reset = window['resetAt'] if window else None
         except (httpx.HTTPError, AttributeError, KeyError, TypeError, ValueError, OverflowError):
             available = None

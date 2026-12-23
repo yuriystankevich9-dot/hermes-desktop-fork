@@ -24,7 +24,7 @@ const BUNDLES = {
     chooseFailed: 'Не удалось сменить приоритет', checkFailed: 'Не удалось проверить лимит',
     priority: 'Приоритет для новых чатов', strategyUnsupported: 'Стратегия не поддерживает ручной выбор',
     newAccountName: 'Новое имя аккаунта', checkLimit: 'Проверить лимит', rename: 'Переименовать',
-    until: ms => `до ${SHORT.ru.format(ms)}`, railLabel: 'Аккаунты провайдеров', rmbHint: 'ПКМ — меню' },
+    until: ms => `до ${SHORT.ru.format(ms)}`, free: 'бесплатная', railLabel: 'Аккаунты провайдеров', rmbHint: 'ПКМ — меню' },
   en: { states: { ready: '', cooldown: 'Temporarily unavailable', dead: 'Sign-in required', unavailable: 'Unavailable' },
     quota: { available: 'Limit available', limited: 'Limit exhausted', unknown: 'Could not confirm the limit', blocked: 'Account unavailable' },
     windows: { session: '5 h', weekly: 'Week', daily: 'Day', monthly: 'Month', period: 'Period' },
@@ -33,7 +33,7 @@ const BUNDLES = {
     chooseFailed: 'Could not change the priority', checkFailed: 'Could not check the limit',
     priority: 'Priority for new chats', strategyUnsupported: 'Strategy does not support manual selection',
     newAccountName: 'New account name', checkLimit: 'Check limit', rename: 'Rename',
-    until: ms => `until ${SHORT.en.format(ms)}`, railLabel: 'Provider accounts', rmbHint: 'right-click — menu' }
+    until: ms => `until ${SHORT.en.format(ms)}`, free: 'free', railLabel: 'Provider accounts', rmbHint: 'right-click — menu' }
 }
 const validReset = value => Number.isFinite(value) && value > 0 && value < 253402300800
 const percent = n => n > 0 && n < 1 ? '<1%' : n > 99 && n < 100 ? '>99%' : `${Math.round(n)}%`
@@ -196,7 +196,7 @@ function Accounts() {
                 background: active ? 'linear-gradient(var(--dt-card), var(--dt-card)) padding-box, linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red) border-box' : undefined,
                 animation: active ? 'hermes-rgb 30s linear infinite' : undefined,
                 color: reason && !active ? 'var(--ui-text-tertiary)' : 'var(--ui-text-primary)', opacity: reason && !active ? 0.55 : 1 },
-              children: a.state === 'cooldown' && validReset(a.resetAt) ? `${shown(a)} · ${t('until', a.resetAt * 1000)}` : shown(a)
+              children: a.state === 'cooldown' && validReset(a.resetAt) ? `${shown(a)} · ${t('until', a.resetAt * 1000)}` : a.plan === 'free' ? `${shown(a)} · ${t('free')}` : shown(a)
             })
             return jsxs(ContextMenu, { onOpenChange: open => setOpenMenu(previous =>
               open && hasQuota && a.state === 'ready' ? a.id : previous === a.id ? null : previous), children: [

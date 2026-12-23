@@ -27,6 +27,8 @@ if state[sdk] == exp[sdk]['original'] or state[ren] == exp[ren]['original']:
 if state[main] == exp[main]['original']:
     run(node, here / 'patch-main21.mjs', at(main))
     run(node, here / 'patch-userdata21.mjs', at(main))
+if state[f'{dist}/assets/main-D_iDMdca.js'] == exp[f'{dist}/assets/main-D_iDMdca.js']['original']:
+    run(node, here / 'patch-cursor21.mjs', at(dist) / 'assets')
 if acl in exp and state[acl] == exp[acl]['original']:  # Windows-only: icacls walk on fork switch
     run(sys.executable, '-I', here / 'patch-acl-fastboot.py', at(acl))
 for stamp in ('resources/install-stamp.json', 'resources/agent-payload/hermes-agent/install-stamp.json'):

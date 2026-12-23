@@ -29,13 +29,19 @@ export function useColumns20(group,shown,active,activate,disabled){
    window.addEventListener('pointerdown',cancel,true)
    window.addEventListener('keydown',cancel,true)
    // The other editor may be mounted after the initial autofocus event.
+   // The composer autofocuses its own editor on focusin too: guard re-entry and cap tries, or the two ping-pong into a stack overflow.
+   let busy=false,tries=0
    const restoreEditor=()=>{
-     if(bootFocus.current==null)return
+     if(busy||bootFocus.current==null)return
      const source=document.activeElement
      if(!source?.isContentEditable||!boxes.current.some(box=>box?.contains(source)))return
      const editor=boxes.current[bootFocus.current]?.querySelector('[contenteditable=true][aria-placeholder]')
      if(!editor)return
-     if(editor!==source)editor.focus({preventScroll:true})
+     if(editor!==source){
+       if(++tries>5)return cancel()
+       busy=true
+       try{editor.focus({preventScroll:true})}finally{busy=false}
+     }
      if(document.activeElement===editor)cancel()
    }
    if(bootFocus.current!=null&&window.MutationObserver){

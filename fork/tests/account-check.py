@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 plugin=Path('home/plugins/account-switch/__init__.py')
 parsed=ast.parse(plugin.read_bytes())
-fns={'_load_names','_save_names','_view','read','set_name','register'}
+fns={'_load_names','_save_names','_plans_file','_view','read','set_name','register'}
 actual=compile(ast.Module(body=[p for p in parsed.body if isinstance(p,ast.FunctionDef) and p.name in fns],type_ignores=[]),str(plugin),'exec')
 
 with TemporaryDirectory(prefix='names-fixture-',dir=Path(__file__).parent) as tmp:

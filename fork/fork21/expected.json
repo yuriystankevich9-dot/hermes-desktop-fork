@@ -1,18 +1,22 @@
 {
- "resources/app.asar.unpacked/dist/assets/sdk-f3KSy5fb.js": {
-  "original": "8e46db4b0578529ad4d2c768b70f94e8107ebd90a64f37859275db416e73abd4",
-  "fork21": "1075902bca29c362e98018046020d7f32108eab6ecfaefb86d1da78f2895b916"
- },
- "resources/app.asar.unpacked/dist/assets/rename-profile-dialog-nsTIDm2D.js": {
-  "original": "72d7eb4c7eccc0308ab0770e8e56bf52da26da218d5de908657685ed24cf16c2",
-  "fork21": "8595416a2509d39edd878173de92c08c657d96294603c7798691c4fc9e7db2ec"
- },
- "resources/app.asar.unpacked/dist/electron-chunk-main-CPQSVAVI.mjs": {
-  "original": "9147d5ddf90f325da094519960f03957be73202b0f17c922226ccd3f6b75058a",
-  "fork21": "7d9ca342ec314dd33302bccb826e6144b72b497219536118558f38bf8d8346a8"
- },
- "resources/agent-payload/hermes-agent/hermes_dir_acl.py": {
-  "original": "a44e18f80b3ee6a72431962587c5a36a07d3759280c88b5a1005a25d46b0e5a4",
-  "fork21": "74c5344fad414a512541aacbbf241b91730e267bd231fba56ede88acbe60af03"
- }
+  "resources/app.asar.unpacked/dist/assets/sdk-f3KSy5fb.js": {
+    "original": "8e46db4b0578529ad4d2c768b70f94e8107ebd90a64f37859275db416e73abd4",
+    "fork21": "1075902bca29c362e98018046020d7f32108eab6ecfaefb86d1da78f2895b916"
+  },
+  "resources/app.asar.unpacked/dist/assets/rename-profile-dialog-nsTIDm2D.js": {
+    "original": "72d7eb4c7eccc0308ab0770e8e56bf52da26da218d5de908657685ed24cf16c2",
+    "fork21": "8595416a2509d39edd878173de92c08c657d96294603c7798691c4fc9e7db2ec"
+  },
+  "resources/app.asar.unpacked/dist/electron-chunk-main-CPQSVAVI.mjs": {
+    "original": "9147d5ddf90f325da094519960f03957be73202b0f17c922226ccd3f6b75058a",
+    "fork21": "7d9ca342ec314dd33302bccb826e6144b72b497219536118558f38bf8d8346a8"
+  },
+  "resources/agent-payload/hermes-agent/hermes_dir_acl.py": {
+    "original": "a44e18f80b3ee6a72431962587c5a36a07d3759280c88b5a1005a25d46b0e5a4",
+    "fork21": "74c5344fad414a512541aacbbf241b91730e267bd231fba56ede88acbe60af03"
+  },
+  "resources/app.asar.unpacked/dist/assets/main-D_iDMdca.js": {
+    "original": "8825042be88244011084fbcb29da5507013f676fb6c59a025edf0427577fbfd8",
+    "fork21": "7e32c1a75337d893a50b7c3871d9ecb296e5144a9259aa26ad629affe8ca2e65"
+  }
 }
