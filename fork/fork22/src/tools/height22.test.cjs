@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const {join}=require('node:path');
 module.exports=async function height(page,run,theme){
+ const cap=()=>page.evaluate(()=>document.querySelector('.pulse18').style.getPropertyValue('--pulse-height'));
  const geo=()=>page.evaluate(async()=>{
   for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
   const box=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,h:r.height,cut:e.scrollHeight-e.clientHeight}};
@@ -11,10 +12,10 @@ module.exports=async function height(page,run,theme){
  const near=(a,b,why)=>assert(Math.abs(a-b)<=1,`${why}: ${a} / ${b}`);
  const drag=async(sel,dy)=>{const b=await page.locator(sel).boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+dy,{steps:6});await page.mouse.up()};
  const start=async()=>{await page.waitForSelector('[data-group-key]');await page.evaluate(()=>openChat('c1','claude-code-vps'));await page.waitForFunction(()=>document.querySelectorAll('.lim22').length===2)};
- const GRIP='.pulse18-grip',RAIL='[data-rail-grip]',KEY='pulse.height.22',RKEY='fork22.railHeight';
+ const GRIP='.pulse18-grip',RAIL='[data-rail-grip]',RKEY='fork22.railHeight';
 
  // heights dragged in older builds must not switch auto height off
- await page.evaluate(()=>{localStorage.setItem('pulse.height.20','94');localStorage.setItem('fork20.railHeight','60')});
+ await page.evaluate(()=>{localStorage.setItem('pulse.height.20','94');localStorage.setItem('pulse.height.22','347');localStorage.setItem('fork20.railHeight','60')});
  await size(1600);await page.reload();await start();await set('setChats',1);
  let g=await geo();const rest=g.nav.bottom-g.foot.bottom,row=g.rows[0];
  const check=(g,why)=>{near(g.nav.bottom-g.foot.bottom,rest,why+': limits and graphs moved');assert(g.core.bottom<=g.foot.top+1,why+': menu over limits');assert(g.rows.every(h=>h===row),why+': menu rows squeezed '+g.rows)};
@@ -27,12 +28,12 @@ module.exports=async function height(page,run,theme){
  await set('setLimits',false);g=await geo();full(g,'no limits');assert(g.pulse.h>auto+100);
  await set('setLimits',true);g=await geo();full(g,'limits appeared');near(g.pulse.h,auto,'limits appeared');
 
- await size(1600);await drag(GRIP,120);near((await geo()).pulse.h,tall-120,'dragged');near(Number(await saved(KEY)),tall-120,'saved');
- await set('setChats',31);near((await geo()).pulse.h,tall-120,'dragged height with a new card');
- await page.reload();await start();await set('setChats',30);near((await geo()).pulse.h,tall-120,'dragged height after a restart');
- await set('setChats',1);near((await geo()).pulse.h,one,'dragged height is a limit');await set('setChats',30);
- await page.locator(GRIP).dblclick();g=await geo();full(g,'double click');near(g.pulse.h,tall,'double click');assert.equal(await saved(KEY),'0');
- await drag(GRIP,2);assert.equal(await saved(KEY),'0','a click with a slight shift froze TeamPulse');
+ await size(1600);await drag(GRIP,120);near((await geo()).pulse.h,tall-120,'dragged');
+ await set('setChats',31);g=await geo();full(g,'new card after a drag');near(g.pulse.h,tall,'new card after a drag');await drag(GRIP,120);near((await geo()).pulse.h,tall-120,'dragged again');
+ await page.reload();await start();await set('setChats',30);near((await geo()).pulse.h,tall,'auto after a restart');await set('setChats',5);await drag(GRIP,60);assert((await geo()).pulse.cut>0,'the drag did not lower the block');await set('setChats',6);whole(await geo(),'sixth card after a drag');
+ await set('setChats',1);near((await geo()).pulse.h,one,'back to one card');await set('setChats',30);await geo();await drag(GRIP,120);near((await geo()).pulse.h,tall-120,'dragged before a double click');
+ await page.locator(GRIP).dblclick();g=await geo();full(g,'double click');near(g.pulse.h,tall,'double click');assert.equal(await cap(),'');
+ await drag(GRIP,2);assert.equal(await cap(),'','a click with a slight shift froze TeamPulse');
  await page.locator(GRIP).focus();await page.keyboard.press('ArrowDown');near((await geo()).pulse.h,tall-6,'keyboard');await page.locator(GRIP).dblclick();
 
  await set('setPlugins',1);g=await geo();check(g,'plugin row');assert(g.pulse.cut>0&&g.core.cut===0);assert(g.plugins.h>=row&&g.plugins.cut<=0,'plugin row is cut');

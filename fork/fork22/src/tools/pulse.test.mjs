@@ -3,7 +3,7 @@ import fs from 'node:fs';import assert from 'node:assert/strict';
 const s=fs.readFileSync(process.argv[2]+'/resources/app.asar.unpacked/dist/assets/main-D_iDMdca.js','utf8');
 const cut=(a,b)=>{const i=s.indexOf(a);assert.ok(i>=0,a);const j=s.indexOf(b,i);assert.ok(j>i,b);return s.slice(i,j)};
 let states={};
-const m=new Function('VC','bTe','qd',cut('var Z0t=`pulse.height.22`','var u5=new Set')+';'+cut('function d5(e){','function f5(){')+';return{d5,n2t,tree:$0t,view:typeof P22v==`undefined`?null:P22v}')(()=>void 0,l=>l.map(x=>({...x,children:[]})),{get:()=>states});
+const m=new Function('VC','bTe','qd',cut('var Q0t=e=>e?Math.min(4e3','var u5=new Set')+';'+cut('function d5(e){','function f5(){')+';return{d5,n2t,tree:$0t,view:typeof P22v==`undefined`?null:P22v}')(()=>void 0,l=>l.map(x=>({...x,children:[]})),{get:()=>states});
 let bad=0;const t=(n,f)=>{try{f();console.log('ok  ',n)}catch(e){bad++;console.log('FAIL',n,'::',String(e.message).split('\n').slice(0,9).join(' ').slice(0,200))}};
 for(const [a,b] of [['ollama/llama3.1:8b','llama3.1'],['qwen2.5-coder:32b-instruct','qwen2.5-coder'],['openrouter/qwen/qwen3-coder:free','qwen3-coder'],['mistral:latest','mistral'],['claude-opus-4-5','Opus 4.5'],['anthropic:claude-opus-5-6','Opus 5.6'],['openai:gpt-5','gpt-5']])t('name '+a,()=>assert.equal(m.d5(a),b));
 const tool={type:'tool-call',toolName:'read_file',toolCallId:'c1',timestamp:2000};

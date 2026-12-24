@@ -1,4 +1,4 @@
-/* VPS: three-line TeamPulse plate (18 + 2 × 16.5 + 2 × 5), TT Monitor panel6 plot. */
+/* VPS: 38 px plot under one text line (10 + 17 + 2 + 38), TT Monitor panel6 plot. */
 .vps21-metrics {
   display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;
   padding:4px 4px 5px;border-bottom:1px solid var(--ui-stroke-primary);
@@ -7,7 +7,7 @@
 .vps21-row {
   position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;
   grid-template-rows:17px minmax(0,1fr);align-items:center;gap:2px;
-  min-width:0;height:61px;padding:5px 8px;box-sizing:border-box;border-radius:8px;
+  min-width:0;height:67px;padding:5px 8px;box-sizing:border-box;border-radius:8px;
   font-size:12px;line-height:16px;font-weight:600;color:var(--ui-text-primary);
 }
 .vps21-value {white-space:nowrap;font-variant-numeric:tabular-nums;text-align:end}

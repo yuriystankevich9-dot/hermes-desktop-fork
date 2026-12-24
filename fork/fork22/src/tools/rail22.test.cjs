@@ -85,7 +85,7 @@ const tallTest=test.slice(0,test.indexOf("const t={current:document.querySelecto
 const $={c:n=>{const r=useRef(null);return r.current??=Array(n).fill(Symbol.for('react.memo_cache_sentinel'))}};
 const qce=cell([]),qd=cell({}),cd=cell([]),fT=cell({}),Mr=cell([]),Eh=cell({}),Jw=cell([]),wr=cell(null),Li=cell(null),Si=cell({mode:'remote',connectionId:'local'}),B_=cell('default'),Yi=cell('open');qd.listen=qd.watch;
 const dg=()=>()=>{},VC=()=>{},bTe=l=>l.map(x=>({...x,children:[]})),tw=()=>{};
-${cut(js,'var Z0t=`pulse.height.22`','var o2t=new URL(`catalog-wing-retro')}
+${cut(js,'var Q0t=e=>e?Math.min(4e3','var o2t=new URL(`catalog-wing-retro')}
 ${cut(js,'function I2t({children:e})','function _5(e,t)')}
 const plugins=cell(0),limitsOn=cell(true);window.setPlugins=plugins.set;window.setLimits=limitsOn.set;
 window.setChats=n=>{const ids=Array.from({length:n},(_,i)=>'s'+i);Mr.set(ids.map((id,i)=>({id,title:'Чат '+(i+1),model:'claude-opus-5-5'})));qce.set(ids)};

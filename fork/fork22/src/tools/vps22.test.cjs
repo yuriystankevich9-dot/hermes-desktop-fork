@@ -22,7 +22,7 @@ module.exports=async function verify(page,run,theme,metrics){
  const pulse=await page.locator('.pulse18-line').evaluate(e=>({h:e.offsetHeight,w:e.offsetWidth,ring:getComputedStyle(e,'::before').backgroundImage,r:getComputedStyle(e).borderRadius}));
  for(const row of await cell.all()){
   const box=await row.evaluate(e=>({h:e.offsetHeight,w:e.offsetWidth,ring:getComputedStyle(e,'::before').backgroundImage,r:getComputedStyle(e).borderRadius}));
-  assert.deepEqual(box,pulse);assert.match(box.ring,/linear-gradient/);
+  assert.deepEqual(box,{...pulse,h:67});assert.match(box.ring,/linear-gradient/);
   assert.match(await row.getAttribute('aria-label'),/VPS.*минут/);assert.equal(await row.locator('canvas').count(),1);
  }
  assert.equal(await page.locator('.vps21-row svg').count(),0);
@@ -47,7 +47,7 @@ module.exports=async function verify(page,run,theme,metrics){
   await page.evaluate(([w,closed])=>{const el=document.querySelector('nav');el.style.width=w+'px';el.dataset.collapsed=String(closed);el.style.setProperty('--nav-p',closed?'0':'1')},[width,collapsed]);
   await page.clock.runFor(50);await page.waitForTimeout(95);
   const sizes=await cell.evaluateAll(nodes=>nodes.map(e=>{const cv=e.querySelector('canvas'),v=e.querySelector('.vps21-value'),b=e.getBoundingClientRect(),a=v.getBoundingClientRect();return [e.offsetWidth,e.offsetHeight,e.scrollWidth,cv.clientWidth,cv.clientHeight,cv.width,cv.height,v.scrollWidth-v.clientWidth,Math.min(a.x-b.x,b.right-a.right),devicePixelRatio]}));
-  for(const [w,h,sw,cw,ch,bw,bh,extra,edge,r] of sizes){assert(sw<=w&&cw>8&&ch>=18&&extra<=1&&edge>=-0.1&&bw===Math.round(cw*r)&&bh===Math.round(ch*r),JSON.stringify(sizes));if(!collapsed)assert.equal(h,pulse.h)}
+  for(const [w,h,sw,cw,ch,bw,bh,extra,edge,r] of sizes){assert(sw<=w&&cw>8&&ch>=18&&extra<=1&&edge>=-0.1&&bw===Math.round(cw*r)&&bh===Math.round(ch*r),JSON.stringify(sizes));if(!collapsed)assert.equal(h,67);if(w>=120)assert.equal(ch,38)}
   return sizes[0];
  };
  for(const m of ['light','dark']){
