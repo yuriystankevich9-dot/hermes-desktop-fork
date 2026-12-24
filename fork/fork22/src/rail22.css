@@ -1,0 +1,78 @@
+/* VPS: three-line TeamPulse plate (18 + 2 × 16.5 + 2 × 5), TT Monitor panel6 plot. */
+.vps21-metrics {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;
+  padding:4px 4px 5px;border-bottom:1px solid var(--ui-stroke-primary);
+  container-type:inline-size;
+}
+.vps21-row {
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;
+  grid-template-rows:17px minmax(0,1fr);align-items:center;gap:2px;
+  min-width:0;height:61px;padding:5px 8px;box-sizing:border-box;border-radius:8px;
+  font-size:12px;line-height:16px;font-weight:600;color:var(--ui-text-primary);
+}
+.vps21-value {white-space:nowrap;font-variant-numeric:tabular-nums;text-align:end}
+.vps21-row canvas {display:block;grid-column:1/-1;width:100%;height:100%;min-width:0;min-height:0}
+@container (max-width:96px) {
+  .vps21-row {padding:4px;gap:1px;font-size:11px}
+}
+@container (max-width:80px) {
+  .vps21-row {grid-template-columns:minmax(0,1fr);grid-template-rows:12px 13px minmax(0,1fr);padding:4px 2px;text-align:center;line-height:12px;font-size:10px}
+  .vps21-value {text-align:center}
+}
+@media (forced-colors:active) {
+  .vps21-row {outline:1px solid CanvasText;outline-offset:-1px}
+  .vps21-row canvas {forced-color-adjust:none}
+}
+
+/* 1.08.22. The group handler owns aria-expanded; the plugin owns aria-pressed. */
+.fork-account-rails [data-account-rail] [data-group-key],
+.fork-account-rails [data-account-rail] button[aria-pressed] {
+  position:relative;
+  min-width:0;
+  border-radius:8px!important;
+  min-height:32px;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ui-text-primary) 24%,transparent);
+}
+.fork-account-rails [data-account-rail] [data-group-key] {
+  min-height:35px;
+  color:var(--ui-text-primary)!important;
+  padding:4px 10px;
+}
+.fork-account-rails [data-account-rail] [data-group-key] + * {
+  margin-inline-start:16px;
+  margin-top:4px;
+  min-width:0;
+}
+/* Pay for the indentation across both tracks, including the thin scrollbar. */
+.fork-account-rails [data-account-rail] [data-group-key] + :has(>:nth-child(5)) {
+  grid-template-columns:repeat(auto-fit,minmax(min(98px,100%),1fr));
+}
+.fork-account-rails [data-account-rail] button[aria-pressed] {
+  border:0!important;
+  background:none!important;
+}
+.fork-account-rails [data-account-rail] button[aria-pressed]:hover {
+  background:var(--portal-nav-fill-selected,var(--dt-card))!important;
+}
+.fork-account-rails [data-account-rail] [data-group-key][aria-expanded=false],
+.fork-account-rails [data-account-rail] button[aria-pressed=true] {box-shadow:none}
+.fork-account-rails [data-account-rail] input {min-width:0}
+.fork-account-rails [data-account-rail] :is([data-group-key],button[aria-pressed]):focus-visible {
+  outline:2px solid var(--ui-accent,#488fff);outline-offset:-3px;
+}
+@media (forced-colors:active) {
+  .fork-account-rails [data-account-rail] :is([data-group-key],button[aria-pressed]) {outline:1px solid ButtonText;outline-offset:-1px}
+  .fork-account-rails [data-account-rail] :is([data-group-key][aria-expanded=false],button[aria-pressed=true]) {outline:2px solid Highlight;outline-offset:-2px}
+}
+
+/* TeamPulse takes what the menu, limits and graphs leave, up to its cards; a dragged height only lowers that. */
+@media (height>30rem) {
+  .portal-global-nav [data-slot=rail-core]:has(.pulse18)>:not(.pulse18) {flex:none}
+  .portal-global-nav .pulse18 {flex:0 1 auto;max-height:var(--pulse-height,none)!important}
+  .portal-global-nav .pulse18:has([data-pulse-node]) {min-height:94px}
+  :root[data-shell=portal] .portal-global-nav:has(.pulse18) .portal-rail-plugins {flex:1 0 auto}
+}
+/* A very low window scrolls the whole menu column. */
+@media (height<=30rem) {
+  .portal-global-nav [data-slot=rail-core]:has(.pulse18) {flex-shrink:0;overflow:visible}
+}

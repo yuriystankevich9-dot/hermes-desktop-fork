@@ -1,0 +1,529 @@
+{
+ "resources/app.asar.unpacked/dist/assets/main-D_iDMdca.js": {
+  "fork21": "7e32c1a75337d893a50b7c3871d9ecb296e5144a9259aa26ad629affe8ca2e65",
+  "fork22": "9c4c82f5e8c658ac1b0f8ff074cb7323d6c1cdfec5168db3b466033b7bb63d01",
+  "edits": [
+   [
+    1416131,
+    "",
+    "if(!n)return;{"
+   ],
+   [
+    1417561,
+    "",
+    "}"
+   ],
+   [
+    1417585,
+    "b]),",
+    "b,n]),"
+   ],
+   [
+    1434844,
+    "t=xdt(R.current,",
+    "t=R.current==null?null:xdt(R.current,"
+   ],
+   [
+    2664221,
+    "var Z0t=`pulse.height.20`,Q0t=e=>Math.min(800,",
+    "var Z0t=`pulse.height.22`,Q0t=e=>e?Math.min(4e3,"
+   ],
+   [
+    2664279,
+    "e)),",
+    "e)):0,"
+   ],
+   [
+    2669444,
+    "f=n?.needsInput?`needs-input`:d?`tool`:a===`delegating`?`waiting`:a===`stalled`?`stalled`:u||a===`working`||a===`background`?`working`:`idle`,",
+    "f=n?.needsInput||a===`needs-input`?`needs-input`:d?`tool`:a===`delegating`?`waiting`:a===`stalled`?`stalled`:u||a===`working`||a===`background`?`working`:`idle`,"
+   ],
+   [
+    2670055,
+    "start:d?.startedAt??n?.turnStartedAt,",
+    "start:d?.timestamp?d.timestamp*1e3:n?.turnStartedAt,"
+   ],
+   [
+    2670862,
+    "let t=String(e).trim().split(`/`).pop().split(`:`).pop().trim(),",
+    "let t=String(e).trim().replace(/\\[[^\\]]*\\]$/,``).replace(/:(?:[0-9][^:/]*|free|beta|thinking|latest|cloud|instruct)$/i,``).split(`/`).pop().split(`:`).pop().trim(),"
+   ],
+   [
+    2671158,
+    "return e[0].toUpperCase()+e.slice(1)+(t?` `+t[1]+`.`+t[2]:i?` `+i[1]:``)}",
+    "return e[0].toUpperCase()+e.slice(1)+(t?` `+t[1]+`.`+t[2]:i?` `+i[1]+`.0`:``)}"
+   ],
+   [
+    2671362,
+    "",
+    "var P22i,P22o={},P22l=e=>qd.listen(e),P22v=()=>{let e=qd.get();if(e===P22i)return P22o;P22i=e;let t={},n=Object.keys(e).length!==Object.keys(P22o).length;for(let r in e){let i=e[r]??{},a=i.busy||i.turnLive||i.awaitingResponse?i.messages?.at(-1)?.parts?.findLast(e=>e.type===`tool-call`&&!e.completedAt&&!e.interrupted&&e.result===void 0):void 0,o={storedSessionId:i.storedSessionId,busy:i.busy,turnLive:i.turnLive,awaitingResponse:i.awaitingResponse,needsInput:i.needsInput,title:i.title,model:i.model,turnStartedAt:i.turnStartedAt,tool:a?.toolName,toolId:a?.toolCallId,toolAt:a?.timestamp},s=P22o[r];s&&Object.keys(o).every(e=>Object.is(o[e],s[e]))?t[r]=s:(o.messages=a?[{parts:[a]}]:void 0,t[r]=o,n=!0)}return n?P22o=t:P22o};"
+   ],
+   [
+    2671440,
+    "a=q(qd),",
+    "a=Q.useSyncExternalStore(P22l,P22v),"
+   ],
+   [
+    2671558,
+    "v]=Q.useState(()=>Q0t(Number(localStorage.getItem(Z0t))||230)),",
+    "v]=Q.useState(()=>Q0t(Number(localStorage.getItem(Z0t)))),"
+   ],
+   [
+    2673683,
+    "",
+    "i=!1,"
+   ],
+   [
+    2673695,
+    "",
+    "if(i||document.hidden)return;i=!0,clearTimeout(t);"
+   ],
+   [
+    2673759,
+    "e||(O({",
+    "if(i=!1,e)return;let a={"
+   ],
+   [
+    2673847,
+    "),",
+    ";O(e=>JSON.stringify(e)===JSON.stringify(a)?e:a),"
+   ],
+   [
+    2673871,
+    "5e3))}",
+    "5e3)}"
+   ],
+   [
+    2673878,
+    "return n(),",
+    "return document.addEventListener(`visibilitychange`,n),n(),"
+   ],
+   [
+    2673899,
+    "clearTimeout(t)}",
+    "clearTimeout(t),document.removeEventListener(`visibilitychange`,n)}"
+   ],
+   [
+    2676183,
+    "",
+    "B(`small`,{hidden:!(e.tool||!l&&e.name&&e.model&&e.name!==e.model),children:[!l&&e.name&&e.model&&e.name!==e.model&&re(e),e.tool].filter(Boolean).join(` · `)}),"
+   ],
+   [
+    2676194,
+    "children:[[e.name&&e.model&&e.name!==e.model?re(e):``,G(e),e.unknownInitiator?n.unknownInitiator:U(e),e.tool,s?`${",
+    "children:[U(e),te(e),e.unknownInitiator&&` · ${n.unknownInitiator}`]}),s>0||e.completed>0?B(`small`,{children:[s?`${"
+   ],
+   [
+    2676366,
+    "`:``].filter(Boolean).join(` · `),te(e)]})]}",
+    "`:``].filter(Boolean).join(` · `)}):null]}"
+   ],
+   [
+    2676588,
+    "",
+    "t>0&&[`working`,`tool`].includes(e.status)&&B(`i`,{\"aria-hidden\":!0,className:`pulse18-flow`}),"
+   ],
+   [
+    2677436,
+    "\"--pulse-height\":`${",
+    "\"--pulse-height\":_?`${"
+   ],
+   [
+    2677458,
+    "px`}",
+    "px`:void 0}"
+   ],
+   [
+    2677521,
+    "",
+    "title:t?`Drag to change the height · Double-click: auto height`:`Потяните для изменения высоты · Двойной щелчок — автовысота`,"
+   ],
+   [
+    2677553,
+    "\"aria-valuenow\":_,",
+    "\"aria-valuenow\":_||94,\"aria-valuetext\":_?void 0:t?`auto`:`авто`,"
+   ],
+   [
+    2677590,
+    "\"aria-valuemax\":800,",
+    "\"aria-valuemax\":4e3,"
+   ],
+   [
+    2677646,
+    "onDoubleClick:()=>H(230),",
+    "onDoubleClick:()=>H(0),"
+   ],
+   [
+    2677746,
+    "H(_+(e.key===`ArrowUp`?6:-6)))}",
+    "H(e.currentTarget.parentElement.offsetHeight+(e.key===`ArrowUp`?6:-6)))}"
+   ],
+   [
+    2677796,
+    "e.currentTarget.setPointerCapture(e.pointerId),e.currentTarget.dataset.origin=String(_+e.clientY)}",
+    "let t=e.currentTarget;t.setPointerCapture(e.pointerId),t.dataset.origin=String(t.parentElement.offsetHeight+e.clientY),t.dataset.y=String(e.clientY),delete t.dataset.last}"
+   ],
+   [
+    2677913,
+    "e.currentTarget.hasPointerCapture(e.pointerId)&&H(Number(e.currentTarget.dataset.origin)-e.clientY)}",
+    "let t=e.currentTarget,n=t.dataset;if(t.hasPointerCapture(e.pointerId)&&(n.last||Math.abs(e.clientY-n.y)>3)){let t=Q0t(Math.max(94,n.origin-e.clientY));v(t),n.last=String(t)}},onLostPointerCapture:e=>{let t=e.currentTarget.dataset.last;t&&localStorage.setItem(Z0t,t)}"
+   ],
+   [
+    2693011,
+    "",
+    "const Limits22=(()=>{\n// Subscription limits in the left rail: Codex above Claude, plus Grok while a Grok chat is open.\n// Same server plugins and numbers as the status bar dropdowns and the account rail.\n// patch22.py inlines this file into the renderer bundle; keep it free of imports.\nconst CLAUDE = 'claude-code-vps', CODEX = 'openai-codex', GROK = 'xai-oauth'\nconst NAMES = {[CLAUDE]: 'Claude VPS', [GROK]: 'Grok', [CODEX]: 'Codex'}\nconst KINDS = ['session', 'daily', 'weekly', 'monthly', 'period']\nconst HOUR = 3600e3\nconst SPANS = {session: 5 * HOUR, daily: 24 * HOUR, weekly: 168 * HOUR, monthly: 720 * HOUR}\nconst TEXT = {\n  ru: {title: ['Лимиты ', ''], session: '5 ч', daily: 'День', weekly: 'Неделя', monthly: 'Месяц', period: 'Период',\n    left: ['Осталось ', ''], reset: at => `Сброс: ${at}`, resetUnknown: 'Время сброса неизвестно', none: 'Нет данных', asOf: at => `Данные на ${at}`,\n    pace: m => `Скорость траты ${m}х`, unspent: n => `пропадёт ${n}% лимита`, endsAt: at => `закончится ${at}`, spent: 'лимит исчерпан'},\n  en: {title: ['', ' limits'], session: '5 h', daily: 'Day', weekly: 'Week', monthly: 'Month', period: 'Period',\n    left: ['', ' left'], reset: at => `Resets ${at}`, resetUnknown: 'Reset time unavailable', none: 'No data', asOf: at => `As of ${at}`,\n    pace: m => `Burn rate ${m}x`, unspent: n => `${n}% of the limit will be wasted`, endsAt: at => `ends ${at}`, spent: 'limit used up'}\n}\n\nfunction limitRows(windows, now, lang) {\n  const t = TEXT[lang]\n  const date = new Intl.DateTimeFormat(lang, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})\n  return (Array.isArray(windows) ? windows : []).flatMap(row => {\n    const left = row?.remaining\n    const reset = row?.resetAt ? Date.parse(row.resetAt) : null\n    if (!KINDS.includes(row?.kind) || !Number.isFinite(left) || left < 0 || left > 100 || reset !== null && !(reset > now)) return []\n    const span = SPANS[row.kind], toReset = reset - now\n    let pace = null, fast = false\n    if (span && reset !== null && toReset <= span * 1.1) {\n      const elapsed = Math.min(1, Math.max(0, 1 - toReset / span))\n      const burn = elapsed > 0.005 ? (100 - left) / elapsed : 0\n      const rate = burn >= 1000 ? String(Math.round(burn / 100)) : (burn / 100).toFixed(1).replace('.', lang === 'ru' ? ',' : '.')\n      fast = burn > 100\n      pace = [t.pace(rate), !fast ? t.unspent(Math.max(0, Math.round(left - Math.round(burn * toReset / span))))\n        : left > 0 ? t.endsAt(date.format(now + left * span / burn)) : t.spent]\n    }\n    return [{kind: row.kind, name: t[row.kind], left, pace, fast,\n      value: left > 0 && left < 1 ? '<1%' : left > 99 && left < 100 ? '>99%' : `${Math.round(left)}%`,\n      reset: reset === null ? t.resetUnknown : t.reset(date.format(reset))}]\n  })\n}\n\n// Every reader throws when there is nothing new, so the last reading stays on screen with its time.\n\n// The limits belong to the subscription, but the plugin answers only for a Claude chat: ask with the open one,\n// then with the last one that worked. `known` outlives the chat, so the block stays while a Codex chat is open.\nasync function readClaude(request, session, profile, known) {\n  for (const id of new Set([session, known.id])) {\n    const value = id && await request('plugin.claude-vps-status.read', {session_id: id, profile}, 17_000).catch(() => null)\n    if (value?.provider !== CLAUDE) continue\n    known.id = id\n    if (value.windows?.length) return value\n    break\n  }\n  throw Error('no Claude limits')\n}\n\n// The account framed in the account rail; without a choice, the first ready one (the pool is spent in order).\nasync function codexAccount(request) {\n  const pool = (await request('plugin.account-switch.read', {}, 10_000))?.providers?.find(p => p.id === CODEX)\n  const list = pool?.accounts ?? []\n  return list.find(a => a.id === pool.preferred) ?? list.find(a => a.state === 'ready') ?? list[0] ?? null\n}\n\nasync function readCodex(request, account) {\n  const iso = seconds => seconds ? new Date(seconds * 1000).toISOString() : null\n  // The plugin does not query an exhausted account; the pool still knows when it comes back.\n  if (account.state === 'cooldown') return {provider: CODEX, windows: [{kind: 'period', remaining: 0, resetAt: iso(account.resetAt)}]}\n  const reply = await request('plugin.account-switch.limit_summary', {provider: CODEX, account: account.id}, 10_000)\n  if (!reply?.windows?.length) throw Error('no Codex limits')\n  return {provider: CODEX, windows: reply.windows.map(row => ({...row, resetAt: iso(row.resetAt)}))}\n}\n\nfunction makeLimits({useEffect, useRef}, {jsx, jsxs}, host, useValue, useI18n, useQuery, usePick, focusedState) {\n  function Plate({data, at, failed, account}) {\n    const {locale} = useI18n()\n    const lang = TEXT[locale] ? locale : 'en'\n    const t = TEXT[lang]\n    const title = t.title.join(NAMES[data.provider]), hint = [title, account].filter(Boolean).join(' · ')\n    const rows = limitRows(data.windows, Date.now(), lang)\n    const day = new Date(at).toDateString() === new Date().toDateString() ? {} : {day: 'numeric', month: 'short'}\n    const old = failed && !!at && t.asOf(new Intl.DateTimeFormat(lang, {...day, hour: '2-digit', minute: '2-digit'}).format(at))\n    return jsxs('section', {className: 'lim22', 'aria-label': title, 'data-limits': data.provider, 'data-at': at, 'data-old': !!old || undefined, title: old || undefined, children: [\n      jsxs('strong', {className: 'lim22-title', children: [\n        jsx('span', {className: 'lim22-word', children: t.title[0]}), NAMES[data.provider], jsx('span', {className: 'lim22-word', children: t.title[1]})]}, 'title'),\n      ...(rows.length ? rows.map(row => jsxs('div', {className: 'lim22-row',\n        title: [`${hint} · ${row.name}: ${t.left[0]}${row.value}${t.left[1]}`, row.pace?.join(' · '), row.reset].filter(Boolean).join('\\n'), children: [\n          jsxs('div', {className: 'lim22-head', children: [\n            jsx('span', {children: row.name}),\n            jsxs('b', {'data-spent': row.left === 0 || undefined, children: [\n              jsx('span', {className: 'lim22-word', children: t.left[0]}), row.value, jsx('span', {className: 'lim22-word', children: t.left[1]})]})\n          ]}),\n          jsx('div', {className: 'lim22-bar', role: 'progressbar', 'aria-label': row.name, 'aria-valuemin': 0, 'aria-valuemax': 100,\n            'aria-valuenow': row.left, children: jsx('i', {style: {width: `${Math.round(row.left)}%`, background: `hsl(${Math.round(row.left * 1.2)}, 70%, 45%)`}})}),\n          row.pace && jsxs('div', {className: 'lim22-sub', 'data-fast': row.fast || undefined, children: [jsx('div', {children: row.pace[0]}, 'pace'), jsx('div', {children: row.pace[1]}, 'then')]}),\n          jsx('div', {className: 'lim22-sub', children: row.reset})\n        ]}, row.kind)) : [jsx('div', {className: 'lim22-none', children: t.none}, 'none')]),\n      old && jsx('div', {className: 'lim22-sub', children: old}, 'old')\n    ]})\n  }\n\n  function Reading({connection, profile}) {\n    const focused = useValue(host.state.focusedSessionId)\n    const owner = useValue(host.state.focusedSessionOwner)\n    const route = usePick(focusedState, state => state ? `${state.provider}/${state.model}` : '')\n    const session = owner?.connectionId === connection && owner.profile === profile ? focused : null\n    const key = ['limits22', connection, profile]\n    const every = {retry: false, staleTime: 30_000, refetchInterval: 60_000, gcTime: 300_000}\n\n    // The last Claude reading survives a restart: the first chat opened may be a Codex one.\n    const store = `limits22.claude:${connection}/${profile}`\n    const known = useRef(null), chat = useRef(null)\n    if (!known.current) try { known.current = JSON.parse(localStorage.getItem(store)) } catch {}\n    known.current ??= {}\n    chat.current = session\n    const claude = useQuery({...every, queryKey: [...key, 'claude'], initialData: known.current.value, initialDataUpdatedAt: known.current.at,\n      queryFn: async () => {\n        const value = await readClaude(host.request, chat.current, profile, known.current)\n        Object.assign(known.current, {value, at: Date.now()})\n        try { localStorage.setItem(store, JSON.stringify(known.current)) } catch {}\n        return value\n      }})\n    const missing = claude.isError || !claude.data\n    useEffect(() => { if (session && missing) void claude.refetch() }, [session, route])\n\n    // Asked often because the account is switched in the rail next door and nothing announces that; it only reads a local file.\n    const account = useQuery({...every, queryKey: [...key, 'codex'], queryFn: () => codexAccount(host.request), staleTime: 10_000, refetchInterval: 15_000}).data\n    const codex = useQuery({...every, queryKey: [...key, 'codex', account?.id, account?.state], enabled: !!account,\n      queryFn: () => readCodex(host.request, account), placeholderData: last => last})\n\n    // The open chat's own reading: the only source for Grok, and for an exhausted Codex account the one with real windows.\n    const open = useQuery({...every, queryKey: [...key, session, route], enabled: !!session, placeholderData: last => last,\n      queryFn: async () => await host.request('plugin.cloud-quota.read', {session_id: session, profile}, 17_000) ?? null})\n    const own = open.data?.windows?.length ? open.data.provider : open.data?.provider === GROK ? GROK : null\n\n    // dataUpdatedAt is read on purpose: the pace depends on the clock, so every poll repaints even with equal numbers.\n    // While another account loads, the previous numbers stay, but not under the new account's name.\n    const plate = (query, provider, account) => query.data || query.isError\n      ? jsx(Plate, {data: query.data ?? {provider, windows: []}, at: query.dataUpdatedAt, failed: query.isError,\n        account: query.isPlaceholderData ? undefined : account}, provider) : null\n    const plates = [\n      own === GROK && plate(open, GROK),\n      own === CODEX ? plate(open, CODEX) : account && plate(codex, CODEX, account.label),\n      (claude.data || known.current.id) && plate(claude, CLAUDE)\n    ].filter(Boolean)\n    return plates.length ? jsx('div', {className: 'lim22-list', children: plates}) : null\n  }\n\n  return function Limits22() {\n    const connection = useValue(host.state.connectionId) || 'local'\n    const profile = useValue(host.state.gatewayProfile)\n    const gateway = useValue(host.state.gateway)\n    return gateway === 'open' ? jsx(Reading, {connection, profile}, `${connection}/${profile}`) : null\n  }\n}\n\nreturn makeLimits(Q,Z,Js,q,K,gg,ag,Od)})();const VpsMetrics21=(()=>{\nconst delay = doc => !doc.hidden && doc.hasFocus() ? 2000 : 10000\nconst valid = n => Number.isFinite(n) && n >= 0 && n <= 100\n\n// Dark is TT Monitor, panel6. All its screens are dark, so the light theme keeps the same amber on light paper.\nconst INK = {\n  dark: {paper: '#080706', grid: '#8d5614', line: '#ff9d00'},\n  light: {paper: '#fffaf0', grid: '#e0b672', line: '#b24a00'}\n}\n\n// Horizontal position is elapsed time, not the sample index.\nfunction paintVps(cv, rows, now, field, ink, r, w = cv.clientWidth, h = cv.clientHeight) {\n  if (w < 2 || h < 2) return\n  const bw = Math.round(w * r), bh = Math.round(h * r)\n  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh }\n  const c = cv.getContext('2d')\n  if (!c) return\n  c.setTransform(r, 0, 0, r, 0, 0)\n  c.clearRect(0, 0, w, h)\n  c.strokeStyle = ink.grid\n  c.lineWidth = 1\n  for (let i = 0; i <= 4; i++) {\n    const x = Math.floor(i === 4 ? w - 1 : w * i / 4) + 0.5\n    const y = Math.floor(i === 4 ? h - 1 : h * i / 4) + 0.5\n    c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke()\n    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke()\n  }\n  c.strokeStyle = ink.line\n  c.fillStyle = ink.line + '22'\n  c.lineJoin = 'miter'; c.lineCap = 'butt'; c.miterLimit = 2\n  c.lineWidth = 2 / r\n  let first = null, last, prior\n  function finish() {\n    if (first === null) return\n    c.stroke()\n    if (last > first) {\n      c.lineTo(last, h); c.lineTo(first, h); c.closePath(); c.fill()\n    }\n    first = null\n  }\n  const snap = v => Math.round(v * r) / r\n  for (const row of rows) {\n    const n = row[field], t = row.t\n    if (!valid(n) || !Number.isFinite(t) || t < now - 60_000 || t > now) { finish(); continue }\n    if (t - prior > 14_000 || t <= prior) finish()\n    const x = snap((t - now + 60_000) * w / 60_000)\n    const y = snap(h - 1 / r - n / 100 * (h - 2 / r))\n    if (first === null) { c.beginPath(); c.moveTo(x, y); first = x }\n    else c.lineTo(x, y)\n    last = x\n    prior = t\n  }\n  finish()\n}\n\nfunction pollVps(request, emit, doc = document, win = window) {\n  let timer, pending = false, stopped = false, last = -Infinity\n  function schedule() {\n    win.clearTimeout(timer)\n    if (!pending && !stopped) timer = win.setTimeout(tick, Math.max(0, delay(doc) - (win.performance.now() - last)))\n  }\n  async function tick() {\n    if (stopped) return\n    pending = true\n    last = win.performance.now()\n    let result\n    try { result = await request() } catch { result = null }\n    pending = false\n    if (!stopped) {\n      emit(result)\n      schedule()\n    }\n  }\n  win.addEventListener('focus', schedule)\n  win.addEventListener('blur', schedule)\n  doc.addEventListener('visibilitychange', schedule)\n  schedule()\n  return () => {\n    stopped = true\n    win.clearTimeout(timer)\n    win.removeEventListener('focus', schedule)\n    win.removeEventListener('blur', schedule)\n    doc.removeEventListener('visibilitychange', schedule)\n  }\n}\n\nfunction makeVpsMetrics(React, {jsx, jsxs}, host, useValue, useI18n, useTheme) {\n  const {useEffect, useState} = React\n  function Plot({rows, now, field, ink}) {\n    const node = React.useRef(null), size = React.useRef(null), data = React.useRef(null)\n    React.useLayoutEffect(() => {\n      data.current = {rows, now, field, ink}\n      if (size.current) paintVps(node.current, rows, now, field, ink, window.devicePixelRatio || 1, ...size.current)\n    }, [rows, now, field, ink])\n    useEffect(() => {\n      const cv = node.current\n      // Layout is read only after a size change. No animation clock or polling for width.\n      const observer = new ResizeObserver(() => {\n        const {rows, now, field, ink} = data.current\n        size.current = [cv.clientWidth, cv.clientHeight]\n        paintVps(cv, rows, now, field, ink, window.devicePixelRatio || 1, ...size.current)\n      })\n      observer.observe(cv)\n      return () => observer.disconnect()\n    }, [])\n    return jsx('canvas', {ref: node, 'aria-hidden': true, style: {background: ink.paper}})\n  }\n  function Reading() {\n    const {locale} = useI18n()\n    const ru = locale === 'ru'\n    const ink = INK[useTheme().renderedMode] ?? INK.dark\n    const [{rows, now, reading, id}, set] = useState({rows: [], now: 0, reading: null, id: null})\n    useEffect(() => pollVps(() => host.request('plugin.claude-vps-status.telemetry', {}, 15_000), value => {\n      const t = performance.now()\n      set(state => {\n        const history = state.rows.filter(row => row.t >= t - 60_000)\n        if (!value || !Number.isSafeInteger(value.at) || !(valid(value.cpu) || valid(value.mem))) {\n          return {rows: state.reading ? [...history, {t}] : history, now: t, reading: null, id: state.id}\n        }\n        if (state.id === value.at) return {...state, rows: history, now: t}\n        const reading = {cpu: value.cpu, mem: value.mem, t}\n        return {rows: [...history, reading].slice(-60), now: t, reading, id: value.at}\n      })\n    }), [])\n    return jsx('section', {className: 'vps21-metrics', 'aria-label': ru ? 'Нагрузка Claude VPS' : 'Claude VPS load',\n      children: [['CPU', 'cpu', ru ? 'Процессор' : 'Processor'], ['RAM', 'mem', ru ? 'Память' : 'Memory']].map(([label, field, name]) => {\n        const n = reading?.[field]\n        const value = valid(n) ? (ru ? n.toFixed(1).replace('.', ',') : n.toFixed(1)) + '%' : '—'\n        const source = field === 'mem' ? 'MemTotal − MemAvailable' : (ru ? 'между замерами' : 'between samples')\n        const title = `${name} VPS · ${ru ? 'последняя минута' : 'last minute'} · ${valid(n) ? value : (ru ? 'нет данных' : 'no data')} · Linux: ${source}`\n        return jsxs('div', {className: 'vps21-row', title, role: 'img', 'aria-label': title, children: [\n          jsx('span', {className: 'vps21-tag', children: label}),\n          jsx('span', {className: 'vps21-value', children: value}),\n          jsx(Plot, {rows, now, field, ink})\n        ]}, field)\n      })})\n  }\n  return function VpsMetrics() {\n    const conn = useValue(host.state.connectionId)\n    const profile = useValue(host.state.gatewayProfile)\n    const state = useValue(host.state.gateway)\n    return window.hermesDesktop && conn === 'local' && state === 'open' && profile === 'default' ? jsx(Reading, {}) : null\n  }\n}\n\nreturn makeVpsMetrics(Q,Z,Js,q,K,pE)})();\n"
+   ],
+   [
+    2698615,
+    "children:[r,",
+    "children:[(0,Z.jsx)(Limits22,{}),(0,Z.jsx)(VpsMetrics21,{}),r,"
+   ],
+   [
+    2702487,
+    "Q.useState)(()=>Number(localStorage.getItem(`fork20.railHeight`))||0),",
+    "Q.useState)(()=>Number(localStorage.getItem(`fork22.railHeight`))||0),"
+   ],
+   [
+    2702675,
+    "localStorage.setItem(`fork20.railHeight`,",
+    "i.current?i.current.last=t:localStorage.setItem(`fork22.railHeight`,"
+   ],
+   [
+    2702945,
+    "[data-slot=\"composer-surface\"]`)].filter(e=>e.offsetWidth&&getComputedStyle(e).visibility===`visible`).sort((e,",
+    "[data-slot=\"composer-surface\"]`)].filter(e=>!e.closest(`[data-pane-hidden],[data-chat-column][inert]`)&&e.offsetWidth&&getComputedStyle(e).visibility===`visible`).sort((e,"
+   ],
+   [
+    2703962,
+    "let s=new MutationObserver(o);",
+    "let s=new MutationObserver(e=>{e.some(e=>e.type!==`childList`||!e.target.closest?.(`[data-slot=aui_thread-viewport]`))&&o()});"
+   ],
+   [
+    2704095,
+    "`data-column-focused`]}",
+    "`data-column-focused`,`data-pane-hidden`]}"
+   ],
+   [
+    2705437,
+    "height:n?`min(`+n+`px,",
+    "maxHeight:n?`min(`+n+`px,"
+   ],
+   [
+    2705614,
+    "title:`Потяните для изменения высоты · Двойной щелчок — сброс`,",
+    "title:`Потяните для изменения высоты · Двойной щелчок — автовысота`,"
+   ],
+   [
+    2706000,
+    "i.current&&e.currentTarget.hasPointerCapture(e.pointerId)&&a(Math.max(46,",
+    "i.current&&e.currentTarget.hasPointerCapture(e.pointerId)&&(i.current.last!=null||Math.abs(e.clientY-i.current.y)>3)&&a(Math.max(46,"
+   ],
+   [
+    2706141,
+    "",
+    "i.current?.last!=null&&localStorage.setItem(`fork22.railHeight`,String(i.current.last)),"
+   ],
+   [
+    3250592,
+    "",
+    "g=document.head.appendChild(document.createElement(`style`)),"
+   ],
+   [
+    3250880,
+    "c!==n&&(n=c,e.style.setProperty(`--workspace-left`,`${",
+    "(c!==n||l!==r)&&(n=c,r=l,g.textContent=`.portal-session-tab-cluster,.hermes-toast-region{--workspace-left:${"
+   ],
+   [
+    3250936,
+    "px`)),l!==r&&(r=l,e.style.setProperty(`--workspace-right`,`${",
+    "px;--workspace-right:${"
+   ],
+   [
+    3250999,
+    "px`))}",
+    "px}`)}"
+   ],
+   [
+    3251462,
+    "e.style.removeProperty(`--workspace-left`),e.style.removeProperty(`--workspace-right`),",
+    "g.remove(),"
+   ],
+   [
+    3272812,
+    "queueMicrotask(n)),",
+    "queueMicrotask(n),setTimeout(t,3e4)),"
+   ],
+   [
+    3273050,
+    "",
+    "boot22=(0,Q.useRef)(l.tabs.length>1),"
+   ],
+   [
+    3273101,
+    "",
+    "if(!d||!boot22.current)return;if(l.tabs.every(e=>t.includes(e))){boot22.current=!1;return}let e=setTimeout(()=>{boot22.current=!1,u(e=>({...e}))},5e3);return()=>clearTimeout(e)},[d,JSON.stringify(t)]);(0,Q.useEffect)(()=>{"
+   ],
+   [
+    3273422,
+    "r)=>r===g?n:t.includes(e)&&U9(e)?e:n),",
+    "r)=>r===g?n:(boot22.current||t.includes(e))&&U9(e)?e:n),"
+   ],
+   [
+    3274481,
+    "if(y===3)return w([n],",
+    "if(y===3)return N.current=[N.current[g],...N.current.filter((e,t)=>t!==g)],w([n],"
+   ],
+   [
+    3275130,
+    "\"data-chat-column\":e,\"data-column-focused\":e===g?`true`:`false`,",
+    "\"data-chat-column\":d?e:void 0,\"data-column-focused\":d?e===g?`true`:`false`:void 0,"
+   ],
+   [
+    3275334,
+    "...C.includes(e)?{",
+    "...d?C.includes(e)?{"
+   ],
+   [
+    3275362,
+    "width:v[e]*100+`%`}",
+    "width:v[e]*100+`%`,contentVisibility:`hidden`}:{left:0,width:`100%`}"
+   ],
+   [
+    3275647,
+    "t)=>{",
+    "t,i)=>{"
+   ],
+   [
+    3275717,
+    "n[e+1]-=r,u({",
+    "n[e+1]-=r;if(!i)return u({"
+   ],
+   [
+    3275754,
+    ")}",
+    ");if(!p.current[e+1])return;let a=n.slice(0,e+1).reduce((e,t)=>e+t,0)*100+`%`;p.current[e].style.width=n[e]*100+`%`,Object.assign(p.current[e+1].style,{left:a,width:n[e+1]*100+`%`}),i.style.left=a}"
+   ],
+   [
+    3275811,
+    "",
+    "if(!d)return;"
+   ],
+   [
+    3276067,
+    "[R]);",
+    "[R,d]);"
+   ],
+   [
+    3277856,
+    "i=e=>L(t,(e.clientX-n)/r),",
+    "o=e.currentTarget,s=0,c=0,i=e=>{c=(e.clientX-n)/r,s||=requestAnimationFrame(()=>{s=0,L(t,c,o)})},"
+   ],
+   [
+    3277889,
+    "",
+    "cancelAnimationFrame(s),L(t,c,o),L(t,c),"
+   ],
+   [
+    3299089,
+    "if(!h.enabled){",
+    "if(!n.panes.includes(`workspace`)||n.minimized){"
+   ],
+   [
+    3299197,
+    "_=h.menu,v;t[11]!==h||t[12]!==g||t[13]!==n||t[14]!==e?(v=h.tabs.map((t,r)=>h.box(r,",
+    "v=h.enabled;return(0,Z.jsxs)(`div`,{\"data-fork-layout\":v?g:void 0,className:`relative flex min-w-0 min-h-0 flex-1 overflow-hidden`,children:[h.menu,h.tabs.map((t,r)=>(v||r===h.focus)&&h.box(r,"
+   ],
+   [
+    3299283,
+    "Z.jsx)(Sa.Provider,",
+    "Z.jsx)(Col22,"
+   ],
+   [
+    3299303,
+    "value:{",
+    "on:v,"
+   ],
+   [
+    3299346,
+    "close:()=>h.close(r)},",
+    "close:h.close,"
+   ],
+   [
+    3299391,
+    "{",
+    "v?{"
+   ],
+   [
+    3299432,
+    "",
+    "taken:h.tabs,"
+   ],
+   [
+    3299511,
+    ")}",
+    ":e)}"
+   ],
+   [
+    3299517,
+    "t[11]=h,t[12]=g,t[13]=n,t[14]=e,t[15]=v):v=t[15];let y;return t[16]!==h.menu||t[17]!==h.overlay||t[18]!==g||t[19]!==v?(y=(0,Z.jsxs)(`div`,{\"data-fork-layout\":g,className:`relative flex min-w-0 min-h-0 flex-1 overflow-hidden`,children:[_,v,",
+    ""
+   ],
+   [
+    3299767,
+    "),t[16]=h.menu,t[17]=h.overlay,t[18]=g,t[19]=v,t[20]=y):y=t[20],y}",
+    ")}function Col22({on:e,index:t,count:n,focused:r,close:i,children:a}){let o=(0,Q.useRef)(i);o.current=i;let s=(0,Q.useMemo)(()=>e?{index:t,count:n,focused:r,close:()=>o.current(t)}:null,[e,t,n,r]);return(0,Z.jsx)(Sa.Provider,{value:s,children:a})}"
+   ],
+   [
+    3299876,
+    "",
+    "taken:cols22,"
+   ],
+   [
+    3300942,
+    "F&&wee(P,",
+    "t&&F&&wee(P,"
+   ],
+   [
+    3300955,
+    "[F,",
+    "[t,F,"
+   ],
+   [
+    3301178,
+    "ae=I.filter(e=>e.startsWith(`session-tile:`)&&re[e]?.lifecycle===`parked`).map(e=>e.slice(13)).join(`\n",
+    "ae=I.filter(e=>e.startsWith(`session-tile:`)&&re[e]?.lifecycle===`parked`&&!cols22?.includes(e)).map(e=>e.slice(13)).join(`\n"
+   ]
+  ]
+ },
+ "resources/app.asar.unpacked/dist/assets/main-2I9pqjd_.css": {
+  "fork21": "a808231f455020d6d01da5ca2ae95b02760910c5d02fc46c3561687615df2338",
+  "fork22": "9d162fefc2812f5e51751f7c34876b5674ceb13d47a0d1aed79fa7198261bd34",
+  "edits": [
+   [
+    765399,
+    "",
+    "@media(forced-colors:none){.portal-sidebar [data-slot=agent-group]:is([aria-label=\"Hermes\" i],[aria-label^=\"Hermes · \" i])>[data-slot=agent-heading]{--portal-agent-card-rule:transparent!important;&>.portal-agent-outline{visibility:hidden}}}.portal-sidebar [data-slot=agent-group]:is([aria-label=\"Hermes\" i],[aria-label^=\"Hermes · \" i])>[data-slot=agent-heading]::after,.lim22::before,.vps21-row::before,.fork-account-rails [data-account-rail] [data-group-key][aria-expanded=false]::after,.fork-account-rails [data-account-rail] [data-group-key][aria-expanded=true]+* button[aria-pressed=true]::after,"
+   ],
+   [
+    847330,
+    "",
+    "/*fork21-ui*/[data-chat-column][data-column-focused=true] [data-slot=pane-tab][data-active=true]:not([data-vertical]):after{content:\"\";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:6px;padding:1.5px;background:linear-gradient(90deg,#ff3947,#ff9700,#eec900,#00c56d,#00caff,#3968ff,#ad38ff,#ff2fa2);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box exclude,linear-gradient(#fff 0 0)}.pulse18-child:before,.pulse18-child:not(:last-child):after{border-style:solid;border-color:color-mix(in oklab,var(--ui-text-secondary) 55%,transparent)}.pulse18-flow{position:absolute;left:-8.25px;top:-15px;width:6px;height:6px;border-radius:50%;background:var(--pulse-tone);box-shadow:0 0 4px var(--pulse-tone);z-index:3;pointer-events:none;will-change:transform;animation:pulse18-flow 1.6s linear infinite}@keyframes pulse18-flow{0%{transform:translate(0,0);opacity:0}10%{opacity:1}65%{transform:translate(0,28px)}90%{opacity:1}to{transform:translate(12px,28px);opacity:0}}@media (prefers-reduced-motion:reduce){.pulse18-flow{animation:none;display:none}}\n/* Subscription limits above the graphs / 1.08.22. Plates like the VPS ones; their RGB ring is RAIL_RING in patch22.py. */\n.lim22-list{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;padding:4px 4px 5px;border-bottom:1px solid var(--ui-stroke-primary);container-type:inline-size}\n.lim22{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;padding:6px 8px 7px;border-radius:8px;font-size:12px;line-height:16px;color:var(--ui-text-secondary)}\n.lim22-title{font-weight:600;color:var(--ui-text-primary)}\n.lim22-row{min-width:0}\n.lim22[data-old]{opacity:.55}\n.lim22-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 4px}\n.lim22-head b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ui-text-primary)}\n.lim22-bar{height:5px;margin:2px 0;border-radius:4px;overflow:hidden;background:var(--ui-stroke-primary)}\n.lim22-bar i{display:block;height:100%}\n.lim22-sub,.lim22-none{color:var(--ui-text-tertiary)}\n.lim22-sub div::first-letter{text-transform:uppercase}\n.lim22-head b[data-spent],.lim22-sub[data-fast]{color:var(--ui-danger,var(--ui-red))}\n.portal-global-nav[data-collapsed=true] .lim22{padding:4px 3px 5px;gap:3px;text-align:center}\n.portal-global-nav[data-collapsed=true] :is(.lim22-sub,.lim22-word){display:none}\n.portal-global-nav[data-collapsed=true] .lim22-title{font-size:10px;line-height:12px}\n.portal-global-nav[data-collapsed=true] .lim22-head{flex-direction:column;gap:0}\n@container (max-width:145px){.lim22-head .lim22-word{display:none}}\n@container (max-width:96px){.lim22-sub{display:none}}\n/* on a low window the details of two plates would take TeamPulse's place; they stay in the tooltip */\n@media (max-height:1010px){.lim22-sub{display:none}}\n@media (forced-colors:active){.lim22{outline:1px solid CanvasText;outline-offset:-1px}}\n\n/* VPS: three-line TeamPulse plate (18 + 2 × 16.5 + 2 × 5), TT Monitor panel6 plot. */\n.vps21-metrics {\n  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;\n  padding:4px 4px 5px;border-bottom:1px solid var(--ui-stroke-primary);\n  container-type:inline-size;\n}\n.vps21-row {\n  position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;\n  grid-template-rows:17px minmax(0,1fr);align-items:center;gap:2px;\n  min-width:0;height:61px;padding:5px 8px;box-sizing:border-box;border-radius:8px;\n  font-size:12px;line-height:16px;font-weight:600;color:var(--ui-text-primary);\n}\n.vps21-value {white-space:nowrap;font-variant-numeric:tabular-nums;text-align:end}\n.vps21-row canvas {display:block;grid-column:1/-1;width:100%;height:100%;min-width:0;min-height:0}\n@container (max-width:96px) {\n  .vps21-row {padding:4px;gap:1px;font-size:11px}\n}\n@container (max-width:80px) {\n  .vps21-row {grid-template-columns:minmax(0,1fr);grid-template-rows:12px 13px minmax(0,1fr);padding:4px 2px;text-align:center;line-height:12px;font-size:10px}\n  .vps21-value {text-align:center}\n}\n@media (forced-colors:active) {\n  .vps21-row {outline:1px solid CanvasText;outline-offset:-1px}\n  .vps21-row canvas {forced-color-adjust:none}\n}\n\n/* 1.08.22. The group handler owns aria-expanded; the plugin owns aria-pressed. */\n.fork-account-rails [data-account-rail] [data-group-key],\n.fork-account-rails [data-account-rail] button[aria-pressed] {\n  position:relative;\n  min-width:0;\n  border-radius:8px!important;\n  min-height:32px;\n  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ui-text-primary) 24%,transparent);\n}\n.fork-account-rails [data-account-rail] [data-group-key] {\n  min-height:35px;\n  color:var(--ui-text-primary)!important;\n  padding:4px 10px;\n}\n.fork-account-rails [data-account-rail] [data-group-key] + * {\n  margin-inline-start:16px;\n  margin-top:4px;\n  min-width:0;\n}\n/* Pay for the indentation across both tracks, including the thin scrollbar. */\n.fork-account-rails [data-account-rail] [data-group-key] + :has(>:nth-child(5)) {\n  grid-template-columns:repeat(auto-fit,minmax(min(98px,100%),1fr));\n}\n.fork-account-rails [data-account-rail] button[aria-pressed] {\n  border:0!important;\n  background:none!important;\n}\n.fork-account-rails [data-account-rail] button[aria-pressed]:hover {\n  background:var(--portal-nav-fill-selected,var(--dt-card))!important;\n}\n.fork-account-rails [data-account-rail] [data-group-key][aria-expanded=false],\n.fork-account-rails [data-account-rail] button[aria-pressed=true] {box-shadow:none}\n.fork-account-rails [data-account-rail] input {min-width:0}\n.fork-account-rails [data-account-rail] :is([data-group-key],button[aria-pressed]):focus-visible {\n  outline:2px solid var(--ui-accent,#488fff);outline-offset:-3px;\n}\n@media (forced-colors:active) {\n  .fork-account-rails [data-account-rail] :is([data-group-key],button[aria-pressed]) {outline:1px solid ButtonText;outline-offset:-1px}\n  .fork-account-rails [data-account-rail] :is([data-group-key][aria-expanded=false],button[aria-pressed=true]) {outline:2px solid Highlight;outline-offset:-2px}\n}\n\n/* TeamPulse takes what the menu, limits and graphs leave, up to its cards; a dragged height only lowers that. */\n@media (height>30rem) {\n  .portal-global-nav [data-slot=rail-core]:has(.pulse18)>:not(.pulse18) {flex:none}\n  .portal-global-nav .pulse18 {flex:0 1 auto;max-height:var(--pulse-height,none)!important}\n  .portal-global-nav .pulse18:has([data-pulse-node]) {min-height:94px}\n  :root[data-shell=portal] .portal-global-nav:has(.pulse18) .portal-rail-plugins {flex:1 0 auto}\n}\n/* A very low window scrolls the whole menu column. */\n@media (height<=30rem) {\n  .portal-global-nav [data-slot=rail-core]:has(.pulse18) {flex-shrink:0;overflow:visible}\n}\n\n[data-pane-hidden]{content-visibility:hidden}\n"
+   ]
+  ]
+ },
+ "resources/app.asar.unpacked/dist/assets/storage-Vc8Pby67.js": {
+  "fork21": "c8a532b46eeb9180d3d150541b87c5e48d9985409a25b8bb18f278bba5d31100",
+  "fork22": "a13ef8f8e86245fe6b4da9c7dcc7d718556f97491a30d8b267ee081d8ffbbe61",
+  "edits": [
+   [
+    77203,
+    "ti=new Set([`prompt.submit`,",
+    "ti=new Set([`config.set`,`prompt.submit`,"
+   ]
+  ]
+ },
+ "resources/app.asar.unpacked/dist/assets/embeds-gHfQdWAE.js": {
+  "fork21": "ed65ff5d22387e3e229c1889619a26cb145eb617e9cc926a83bb0e6cb9c49ad3",
+  "fork22": "d1c0dd573f06b1e7293d7d6d9c13203fc1b6207155809fed871d168122aa4906",
+  "edits": [
+   [
+    8302,
+    "",
+    "n||t?.removeAllRanges(),"
+   ]
+  ]
+ },
+ "resources/app.asar.unpacked/dist/electron-chunk-main-CPQSVAVI.mjs": {
+  "fork21": "7d9ca342ec314dd33302bccb826e6144b72b497219536118558f38bf8d8346a8",
+  "fork22": "c563c4afcef074b4180d0fe61f5e7fdf45dbb407900d8ff27d5612a406f2b40e",
+  "edits": [
+   [
+    1304613,
+    "",
+    "function q22(a,c){let l=c.last;if(!l)return c.bounds;let u=n(a)?a.getNormalBounds():a.getBounds(),d=(y,w)=>Math.abs(y-w)<3;return{x:d(u.x,l.x)?c.bounds.x:u.x,y:d(u.y,l.y)?c.bounds.y:u.y,width:d(u.width,l.width)?c.bounds.width:Math.max(640,u.width-l.width+c.bounds.width),height:d(u.height,l.height)?c.bounds.height:u.height}}"
+   ],
+   [
+    1304706,
+    "!1):(i(a,",
+    "!1):(l=q22(a,"
+   ],
+   [
+    1304718,
+    "a.setBounds(c.bounds),",
+    "i(a,c),a.setBounds(l),"
+   ],
+   [
+    1304826,
+    "let u=c?.bounds??a.getBounds(),",
+    "let u=c?q22(a,c):a.getBounds(),"
+   ],
+   [
+    1305419,
+    "",
+    "let b=c.last;"
+   ],
+   [
+    1305439,
+    "c.last?.x===f&&c.last?.width===p?!1:(c.last=h,a.setBounds(h),",
+    "c.bounds={...u},c.last=h,b?.x===f&&b?.width===p?!1:(a.setBounds(h),"
+   ],
+   [
+    1305553,
+    "...t.get(a).bounds}",
+    "...q22(a,t.get(a))}"
+   ],
+   [
+    1315704,
+    "\"Hermes-1.08.21\");",
+    "\"Hermes-1.08.22\");"
+   ],
+   [
+    1323080,
+    "",
+    "if(!i.code)return!1;"
+   ]
+  ]
+ },
+ "resources/app.asar.unpacked/dist/electron-chunk-chunk-5SICBMPS.mjs": {
+  "fork21": "a55abb6137e9232be4f3fd51ff1034f42f895d31921e4ed09d40f203d630937f",
+  "fork22": "9c2ba1b23e685dcbceb348a952ce4b58e37c904e675ad965405526deddbaba52",
+  "edits": [
+   [
+    1515,
+    "displayVersion:\"1.08.21\",",
+    "displayVersion:\"1.08.22\","
+   ]
+  ]
+ },
+ "resources/agent-payload/hermes-agent/agent/fork_ponytail.py": {
+  "fork21": "91379f6c64bce796c3e2c983a2f7b1ff69619654813ea19dd72583df09285dc9",
+  "fork22": "651e08102711f4ddff0da4784a6ce3c9b596aa05413b88faeaf4651c0938ef0f",
+  "edits": [
+   [
+    318,
+    "_BLOCK = re.compile(r'(?:\\n\\n)?\\[hermes-ponytail:begin\\]\\n.*?\\n\\[hermes-ponytail:end\\]',",
+    "_BLOCK = re.compile(r'(?:\\n\\n)?\\[hermes-ponytail:begin\\]\\n(?:(?!\\[hermes-ponytail:begin\\]).)*?\\n\\[hermes-ponytail:end\\]',"
+   ],
+   [
+    567,
+    "    from hermes_constants import get_process_hermes_home\r\n",
+    "    from hermes_constants import get_default_hermes_root\r\n"
+   ],
+   [
+    635,
+    "        path = get_process_hermes_home() / 'fork-1.08.20-ponytail.json'\r\n",
+    "        path = get_default_hermes_root() / 'fork-1.08.20-ponytail.json'\r\n"
+   ],
+   [
+    3979,
+    "    for context in sorted(_legacy,",
+    "    for context in sorted(_legacy - {'PONYTAIL MODE OFF'},"
+   ],
+   [
+    4021,
+    "reverse=True):\r\n",
+    "reverse=True):  # OFF carries no rules and may be the user's own text\r\n"
+   ]
+  ]
+ }
+}

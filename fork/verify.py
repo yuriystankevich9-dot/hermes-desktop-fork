@@ -10,7 +10,7 @@ def verify(items,d):
         if actual!=h:raise SystemExit('FAIL '+k)
     print('PASS',len(items),'SHA-256',d,flush=True)
 if len(sys.argv)>1:verify(json.loads(Path('inventory/windows.json').read_bytes()),Path(sys.argv[1]))
-for d in ['source','home','mac','server','optional','tests']:
+for d in ['fork21','fork22','source','home','mac','server','optional','tests']:
     for p in Path(d).rglob('*.py'):compile(p.read_bytes(),str(p),'exec')
 print('PASS Python syntax',flush=True)
 node=shutil.which('node') or sys.exit('Node required')

@@ -1,0 +1,22 @@
+/* Subscription limits above the graphs / 1.08.22. Plates like the VPS ones; their RGB ring is RAIL_RING in patch22.py. */
+.lim22-list{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;padding:4px 4px 5px;border-bottom:1px solid var(--ui-stroke-primary);container-type:inline-size}
+.lim22{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;padding:6px 8px 7px;border-radius:8px;font-size:12px;line-height:16px;color:var(--ui-text-secondary)}
+.lim22-title{font-weight:600;color:var(--ui-text-primary)}
+.lim22-row{min-width:0}
+.lim22[data-old]{opacity:.55}
+.lim22-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 4px}
+.lim22-head b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ui-text-primary)}
+.lim22-bar{height:5px;margin:2px 0;border-radius:4px;overflow:hidden;background:var(--ui-stroke-primary)}
+.lim22-bar i{display:block;height:100%}
+.lim22-sub,.lim22-none{color:var(--ui-text-tertiary)}
+.lim22-sub div::first-letter{text-transform:uppercase}
+.lim22-head b[data-spent],.lim22-sub[data-fast]{color:var(--ui-danger,var(--ui-red))}
+.portal-global-nav[data-collapsed=true] .lim22{padding:4px 3px 5px;gap:3px;text-align:center}
+.portal-global-nav[data-collapsed=true] :is(.lim22-sub,.lim22-word){display:none}
+.portal-global-nav[data-collapsed=true] .lim22-title{font-size:10px;line-height:12px}
+.portal-global-nav[data-collapsed=true] .lim22-head{flex-direction:column;gap:0}
+@container (max-width:145px){.lim22-head .lim22-word{display:none}}
+@container (max-width:96px){.lim22-sub{display:none}}
+/* on a low window the details of two plates would take TeamPulse's place; they stay in the tooltip */
+@media (max-height:1010px){.lim22-sub{display:none}}
+@media (forced-colors:active){.lim22{outline:1px solid CanvasText;outline-offset:-1px}}
